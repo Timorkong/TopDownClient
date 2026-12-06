@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using TopDown.Core;
+using TopDown.Data;
 using TopDown.Logic;
 using UnityEngine;
 
@@ -52,6 +54,8 @@ namespace TopDown.View
         private float hudTimer;
         private string hudText = string.Empty;
         private Vector3 cameraVelocity;
+        private INetworkService network;
+        private ISessionService session;
 
         private sealed class AgentView
         {
@@ -81,6 +85,8 @@ namespace TopDown.View
             }
 
             instance = this;
+            ServiceLocator.TryGet<INetworkService>(out network);
+            ServiceLocator.TryGet<ISessionService>(out session);
             DisableLegacyContent();
             SetupCamera();
             CreateRoot();
@@ -162,7 +168,16 @@ namespace TopDown.View
                 accumulator -= TickSeconds;
                 guard++;
 
-                world.Step(ReadMoveX(), ReadMoveY(), ReadDodge());
+                int moveX = ReadMoveX();
+                int moveY = ReadMoveY();
+                bool dodge = ReadDodge();
+
+                world.Step(moveX, moveY, dodge);
+                if (session != null && session.IsOnline && network != null)
+                {
+                    network.SendFrameInput(moveX, moveY, false, dodge);
+                }
+
                 ConsumeShots();
             }
 

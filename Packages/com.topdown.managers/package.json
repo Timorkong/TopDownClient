@@ -11,6 +11,7 @@
     "com.topdown.core": "0.1.0",
     "com.topdown.data": "0.1.0",
     "com.topdown.logic": "0.1.0",
-    "com.topdown.ui": "0.1.0"
+    "com.topdown.ui": "0.1.0",
+    "com.topdown.net": "0.1.0"
   }
 }

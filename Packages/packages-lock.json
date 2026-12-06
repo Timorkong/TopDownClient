@@ -48,7 +48,17 @@
         "com.topdown.core": "0.1.0",
         "com.topdown.data": "0.1.0",
         "com.topdown.logic": "0.1.0",
-        "com.topdown.ui": "0.1.0"
+        "com.topdown.ui": "0.1.0",
+        "com.topdown.net": "0.1.0"
+      }
+    },
+    "com.topdown.net": {
+      "version": "file:com.topdown.net",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.topdown.core": "0.1.0",
+        "com.topdown.data": "0.1.0"
       }
     },
     "com.topdown.ui": {

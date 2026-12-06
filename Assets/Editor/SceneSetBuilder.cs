@@ -305,18 +305,22 @@ namespace TopDown.EditorTools
                 TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(700f, 50f));
 
             InputField nickname = CreateInputField(canvas.transform, new Vector2(0f, -340f));
+            InputField server = CreateInputField(canvas.transform, new Vector2(0f, -440f));
+            server.characterLimit = 64;
+            server.text = "ws://127.0.0.1:7777/ws";
 
             Button localButton = CreatePlainButton(canvas.transform, "LocalButton", "本地模式",
-                new Vector2(0.5f, 1f), new Vector2(0f, -470f), new Vector2(520f, 96f));
-            Button onlineButton = CreatePlainButton(canvas.transform, "OnlineButton", "联网模式（开发中）",
-                new Vector2(0.5f, 1f), new Vector2(0f, -590f), new Vector2(520f, 96f));
+                new Vector2(0.5f, 1f), new Vector2(0f, -560f), new Vector2(520f, 96f));
+            Button onlineButton = CreatePlainButton(canvas.transform, "OnlineButton", "联网模式",
+                new Vector2(0.5f, 1f), new Vector2(0f, -680f), new Vector2(520f, 96f));
 
             Text status = CreateText(canvas.transform, "Status", "选择运行模式", 22,
                 new Color(0.7f, 0.75f, 0.8f), TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 1f), new Vector2(0f, -690f), new Vector2(800f, 40f));
+                new Vector2(0.5f, 1f), new Vector2(0f, -790f), new Vector2(800f, 40f));
 
             LoginScreen screen = canvas.gameObject.AddComponent<LoginScreen>();
             screen.nicknameInput = nickname;
+            screen.serverInput = server;
             screen.localButton = localButton;
             screen.onlineButton = onlineButton;
             screen.statusText = status;

@@ -6,7 +6,8 @@
         "TopDown.Data",
         "TopDown.Logic",
         "TopDown.View",
-        "TopDown.UI"
+        "TopDown.UI",
+        "TopDown.Net"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

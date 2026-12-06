@@ -1,0 +1,14 @@
+{
+  "name": "com.topdown.net",
+  "version": "0.1.0",
+  "displayName": "TopDown Net",
+  "description": "WebSocket 客户端：登录、房间、帧输入上传。",
+  "unity": "2021.3",
+  "author": {
+    "name": "TopDown"
+  },
+  "dependencies": {
+    "com.topdown.core": "0.1.0",
+    "com.topdown.data": "0.1.0"
+  }
+}

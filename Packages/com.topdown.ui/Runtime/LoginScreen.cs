@@ -1,3 +1,5 @@
+using System;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 using TopDown.Core;
@@ -5,13 +7,18 @@ using TopDown.Data;
 
 namespace TopDown.UI
 {
-    /// <summary>登录界面：选择本地模式或联网模式。</summary>
+    /// <summary>登录界面：本地模式直接进入；联网模式连接服务器并登录。</summary>
     public sealed class LoginScreen : MonoBehaviour
     {
+        private const string DefaultServerUrl = "ws://127.0.0.1:7777/ws";
+
         public InputField nicknameInput;
+        public InputField serverInput;
         public Button localButton;
         public Button onlineButton;
         public Text statusText;
+
+        private bool busy;
 
         private void Awake()
         {
@@ -21,10 +28,14 @@ namespace TopDown.UI
 
         private void Start()
         {
-            string saved = PlayerPrefs.GetString("topdown.nickname", string.Empty);
-            if (nicknameInput != null && !string.IsNullOrEmpty(saved))
+            string savedName = PlayerPrefs.GetString("topdown.nickname", string.Empty);
+            if (nicknameInput != null && !string.IsNullOrEmpty(savedName)) nicknameInput.text = savedName;
+
+            string savedServer = PlayerPrefs.GetString("topdown.server", DefaultServerUrl);
+            if (serverInput != null)
             {
-                nicknameInput.text = saved;
+                serverInput.characterLimit = 128;
+                serverInput.text = savedServer;
             }
 
             SetStatus("选择运行模式");
@@ -38,38 +49,85 @@ namespace TopDown.UI
 
         private void EnterLocal()
         {
+            if (busy) return;
+
             string nickname = ReadNickname();
             PlayerPrefs.SetString("topdown.nickname", nickname);
             PlayerPrefs.Save();
 
             ISessionService session;
-            if (ServiceLocator.TryGet<ISessionService>(out session))
-            {
-                session.BeginLocal(nickname);
-            }
+            if (ServiceLocator.TryGet<ISessionService>(out session)) session.BeginLocal(nickname);
 
             IGameFlow flow;
-            if (ServiceLocator.TryGet<IGameFlow>(out flow))
-            {
-                flow.SwitchTo(GameMode.MainMenu);
-            }
+            if (ServiceLocator.TryGet<IGameFlow>(out flow)) flow.SwitchTo(GameMode.MainMenu);
         }
 
-        private void EnterOnline()
+        private async void EnterOnline()
         {
-            // 联网登录/房间在 M2 接入；这里先给出明确提示，避免误以为已连接。
-            SetStatus("联网模式开发中：M2 接入服务器与房间");
+            if (busy) return;
+
+            string nickname = ReadNickname();
+            string url = ReadServerUrl();
+            PlayerPrefs.SetString("topdown.nickname", nickname);
+            PlayerPrefs.SetString("topdown.server", url);
+            PlayerPrefs.Save();
+
+            ISessionService session;
+            INetworkService network;
+            if (!ServiceLocator.TryGet<ISessionService>(out session) ||
+                !ServiceLocator.TryGet<INetworkService>(out network))
+            {
+                SetStatus("网络服务未初始化");
+                return;
+            }
+
+            busy = true;
+            SetButtons(false);
+            SetStatus("连接服务器中...");
+
+            bool success = false;
+            try
+            {
+                success = await network.ConnectAndLoginAsync(url, nickname);
+            }
+            catch (Exception exception)
+            {
+                SetStatus("连接异常：" + exception.Message);
+            }
+
+            busy = false;
+            SetButtons(true);
+
+            if (!success)
+            {
+                SetStatus("连接失败，请确认服务器已启动（" + url + "）");
+                return;
+            }
+
+            session.BeginOnline(nickname, network.PlayerId);
+            SetStatus("已登录，进入大厅...");
+
+            IGameFlow flow;
+            if (ServiceLocator.TryGet<IGameFlow>(out flow)) flow.SwitchTo(GameMode.MainMenu);
         }
 
         private string ReadNickname()
         {
             string nickname = nicknameInput != null ? nicknameInput.text.Trim() : string.Empty;
-            if (string.IsNullOrEmpty(nickname))
-            {
-                nickname = "Player" + Random.Range(1000, 9999);
-            }
-
+            if (string.IsNullOrEmpty(nickname)) nickname = "Player" + UnityEngine.Random.Range(1000, 9999);
             return nickname;
+        }
+
+        private string ReadServerUrl()
+        {
+            string url = serverInput != null ? serverInput.text.Trim() : string.Empty;
+            return string.IsNullOrEmpty(url) ? DefaultServerUrl : url;
+        }
+
+        private void SetButtons(bool enabled)
+        {
+            if (localButton != null) localButton.interactable = enabled;
+            if (onlineButton != null) onlineButton.interactable = enabled;
         }
 
         private void SetStatus(string message)

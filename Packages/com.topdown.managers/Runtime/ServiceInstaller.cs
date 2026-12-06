@@ -1,6 +1,7 @@
 using UnityEngine;
 using TopDown.Core;
 using TopDown.Data;
+using TopDown.Net;
 
 namespace TopDown.Managers
 {
@@ -16,6 +17,7 @@ namespace TopDown.Managers
             IResourceService resources = new NullResourceService();
             GameModeFlow flow = new GameModeFlow(events);
             ISessionService session = new SessionService();
+            GameNetwork network = new GameNetwork();
 
             manager.Events = events;
             manager.Resources = resources;
@@ -27,6 +29,8 @@ namespace TopDown.Managers
             ServiceLocator.Register<IGameFlow>(manager);
             ServiceLocator.Register(flow);
             ServiceLocator.Register(session);
+            ServiceLocator.Register<INetworkService>(network);
+            ServiceLocator.Register<IRoomService>(network);
 
             Debug.Log("[ServiceInstaller] services installed");
         }
