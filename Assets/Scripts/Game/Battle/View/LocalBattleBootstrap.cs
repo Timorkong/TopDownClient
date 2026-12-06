@@ -7,16 +7,14 @@ using UnityEngine;
 namespace TopDown.View
 {
     /// <summary>
-    /// Battle 场景的本地模式启动器：关闭旧 HeroController 内容，创建确定性本地战斗世界，
-    /// 用程序化灰盒显示角色/浮游炮/怪物，并提供键鼠 + 触屏 HUD。
-    /// 联网锁步版本后续复用同一个 LocalBattleWorld.Step。
+    /// Battle 场景启动器：只有一个主角，其他玩家以固定偏移的浮游炮形式依附在主角身上。
+    /// 本地模式走本地时钟；联网模式由服务器 FramePacket 驱动（锁步）。
     /// </summary>
     public sealed class LocalBattleBootstrap : MonoBehaviour
     {
         private const int Seed = 20261206;
         private const float TickSeconds = LocalBattleWorld.TickMs / 1000f;
-        private const float OrbitRadius = 1.2f;
-        private const float OrbitHeight = 1.4f;
+        private const float CannonY = 1.35f;
 
         private static LocalBattleBootstrap instance;
 
@@ -37,23 +35,25 @@ namespace TopDown.View
         }
 
         private LocalBattleWorld world;
-        private readonly List<AgentView> agents = new List<AgentView>();
+        private Transform root;
+        private Transform heroRoot;
+        private readonly List<Transform> cannonViews = new List<Transform>();
         private readonly List<MonsterView> monsters = new List<MonsterView>();
         private readonly List<ShotView> shots = new List<ShotView>();
 
-        private Transform root;
         private Camera cam;
         private float accumulator;
-        private float orbitAngle;
+        private float bobTime;
         private Vector2 joystick;
         private bool joystickActive;
-        private int joystickFinger = -1;
         private Vector2 joystickOrigin;
         private Texture2D white;
         private Material lineMaterial;
         private float hudTimer;
         private string hudText = string.Empty;
         private Vector3 cameraVelocity;
+        private bool dodgeRequested;
+
         private INetworkService network;
         private ISessionService session;
         private bool onlineLockstep;
@@ -62,13 +62,6 @@ namespace TopDown.View
         private float sendTimer;
         private readonly Queue<FrameCommand> incomingFrames = new Queue<FrameCommand>();
         private readonly Dictionary<int, PlayerCommand> localCommands = new Dictionary<int, PlayerCommand>();
-
-        private sealed class AgentView
-        {
-            public Transform Root;
-            public Transform Body;
-            public Transform Cannon;
-        }
 
         private sealed class MonsterView
         {
@@ -93,18 +86,22 @@ namespace TopDown.View
             instance = this;
             ServiceLocator.TryGet<INetworkService>(out network);
             ServiceLocator.TryGet<ISessionService>(out session);
+
             DisableLegacyContent();
             SetupCamera();
             CreateRoot();
 
-            onlineLockstep = session != null && session.IsOnline &&
-                             network != null && network.HasBattleLaunch;
-            int seed = onlineLockstep ? network.Launch.Seed : Seed;
-            world = new LocalBattleWorld(seed);
-            if (onlineLockstep) network.FrameReceived += OnFrameReceived;
-            SyncViews(true);
+            onlineLockstep = session != null && session.IsOnline && network != null && network.HasBattleLaunch;
+            world = new LocalBattleWorld(onlineLockstep ? network.Launch.Seed : Seed);
+            if (onlineLockstep)
+            {
+                world.ConfigurePlayers(network.Launch.Players);
+                network.FrameReceived += OnFrameReceived;
+            }
+
             white = Texture2D.whiteTexture;
             lineMaterial = new Material(Shader.Find("Sprites/Default"));
+            SyncAll(true);
         }
 
         private void OnDestroy()
@@ -174,68 +171,107 @@ namespace TopDown.View
             if (Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.Plus) ||
                 Input.GetKeyDown(KeyCode.KeypadPlus))
             {
-                world.AddAgent();
-                SyncViews(false);
+                world.AddCannon(world.ProtagonistOwner);
+                SyncAll(false);
             }
 
             if (onlineLockstep && network != null)
             {
-                sendTimer += Time.deltaTime;
-                while (sendTimer >= TickSeconds)
-                {
-                    sendTimer -= TickSeconds;
-                    sentFrame++;
-
-                    int mx = ReadMoveX();
-                    int my = ReadMoveY();
-                    bool dodge = ReadDodge();
-                    PlayerCommand command = new PlayerCommand
-                    {
-                        PlayerId = network.PlayerId,
-                        MoveX = mx,
-                        MoveY = my,
-                        Dodge = dodge,
-                    };
-                    localCommands[sentFrame] = command;
-                    network.SendFrameInput(sentFrame, mx, my, false, dodge);
-                }
-
-                while (incomingFrames.Count > 0)
-                {
-                    FrameCommand frame = incomingFrames.Dequeue();
-                    if (frame.Frame <= expectedFrame) continue;
-
-                    PlayerCommand local;
-                    if (!localCommands.TryGetValue(frame.Frame, out local))
-                    {
-                        local = new PlayerCommand { PlayerId = network.PlayerId };
-                    }
-                    localCommands.Remove(frame.Frame);
-
-                    world.Step(local.MoveX, local.MoveY, local.Dodge);
-                    expectedFrame = frame.Frame;
-                    ConsumeShots();
-                }
+                TickOnline();
             }
             else
             {
-                accumulator += Time.deltaTime;
-                int guard = 0;
-                while (accumulator >= TickSeconds && guard < 3)
-                {
-                    accumulator -= TickSeconds;
-                    guard++;
-
-                    world.Step(ReadMoveX(), ReadMoveY(), ReadDodge());
-                    ConsumeShots();
-                }
+                TickLocal();
             }
 
-            orbitAngle += Time.deltaTime * 160f;
-            SyncViews(false);
+            bobTime += Time.deltaTime;
+            SyncAll(false);
             UpdateCamera();
             UpdateShots();
             UpdateHud();
+        }
+
+        private void TickLocal()
+        {
+            accumulator += Time.deltaTime;
+            int guard = 0;
+            while (accumulator >= TickSeconds && guard < 3)
+            {
+                accumulator -= TickSeconds;
+                guard++;
+                world.Step(ReadMoveX(), ReadMoveY(), ReadDodge());
+                ConsumeShots();
+            }
+        }
+
+        private void TickOnline()
+        {
+            sendTimer += Time.deltaTime;
+            while (sendTimer >= TickSeconds)
+            {
+                sendTimer -= TickSeconds;
+                sentFrame++;
+
+                int mx = ReadMoveX();
+                int my = ReadMoveY();
+                bool dodge = ReadDodge();
+                PlayerCommand command = new PlayerCommand
+                {
+                    PlayerId = network.PlayerId,
+                    MoveX = mx,
+                    MoveY = my,
+                    Dodge = dodge,
+                };
+                localCommands[sentFrame] = command;
+                network.SendFrameInput(sentFrame, mx, my, false, dodge);
+            }
+
+            while (incomingFrames.Count > 0)
+            {
+                FrameCommand frame = incomingFrames.Dequeue();
+                if (frame.Frame <= expectedFrame) continue;
+
+                PlayerCommand protagonist = default(PlayerCommand);
+                for (int i = 0; i < frame.Inputs.Count; i++)
+                {
+                    if (frame.Inputs[i].PlayerId == world.ProtagonistOwner)
+                    {
+                        protagonist = frame.Inputs[i];
+                        break;
+                    }
+                }
+
+                if (string.IsNullOrEmpty(protagonist.PlayerId) &&
+                    localCommands.TryGetValue(frame.Frame, out PlayerCommand local) &&
+                    local.PlayerId == world.ProtagonistOwner)
+                {
+                    protagonist = local;
+                }
+
+                localCommands.Remove(frame.Frame);
+                world.Step(protagonist.MoveX, protagonist.MoveY, protagonist.Dodge, world.ProtagonistOwner);
+                expectedFrame = frame.Frame;
+                ConsumeShots();
+            }
+        }
+
+        private void ResetWorld()
+        {
+            world = new LocalBattleWorld(onlineLockstep ? network.Launch.Seed : Seed);
+            if (onlineLockstep) world.ConfigurePlayers(network.Launch.Players);
+
+            for (int i = root.childCount - 1; i >= 0; i--)
+            {
+                Destroy(root.GetChild(i).gameObject);
+            }
+
+            heroRoot = null;
+            cannonViews.Clear();
+            monsters.Clear();
+            shots.Clear();
+            expectedFrame = 0;
+            sentFrame = 0;
+            SyncAll(true);
         }
 
         private int ReadMoveX()
@@ -263,65 +299,94 @@ namespace TopDown.View
             return result;
         }
 
-        private bool dodgeRequested;
-
-        private void ResetWorld()
+        private void SyncAll(bool rebuild)
         {
-            world = new LocalBattleWorld(Seed);
-            for (int i = root.childCount - 1; i >= 0; i--)
-            {
-                Destroy(root.GetChild(i).gameObject);
-            }
-
-            agents.Clear();
-            monsters.Clear();
-            shots.Clear();
-            SyncViews(true);
+            if (rebuild || heroRoot == null) CreateHero();
+            SyncHero();
+            SyncCannons();
+            SyncMonsters();
         }
 
-        private void SyncViews(bool rebuildAgents)
+        private void CreateHero()
         {
-            if (rebuildAgents || agents.Count != world.Agents.Count)
+            heroRoot = new GameObject("Protagonist").transform;
+            heroRoot.SetParent(root, false);
+            heroRoot.position = ToVector(world.Leader.X, world.Leader.Z);
+
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Body";
+            body.transform.SetParent(heroRoot, false);
+            body.transform.localPosition = new Vector3(0f, 1f, 0f);
+            body.transform.localScale = new Vector3(0.7f, 0.95f, 0.7f);
+            Object.Destroy(body.GetComponent<Collider>());
+            body.GetComponent<Renderer>().material = CreateMaterial(new Color(0.25f, 0.55f, 1f));
+
+            GameObject gun = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            gun.name = "Gun";
+            gun.transform.SetParent(heroRoot, false);
+            gun.transform.localPosition = new Vector3(0.35f, 1.25f, 0.45f);
+            gun.transform.localScale = new Vector3(0.15f, 0.15f, 0.8f);
+            Object.Destroy(gun.GetComponent<Collider>());
+            gun.GetComponent<Renderer>().material = CreateMaterial(new Color(0.9f, 0.75f, 0.25f));
+        }
+
+        private void SyncHero()
+        {
+            if (heroRoot == null) return;
+
+            AgentState hero = world.Leader;
+            heroRoot.position = Vector3.Lerp(heroRoot.position, ToVector(hero.X, hero.Z), 0.5f);
+
+            Vector3? aim = NearestMonsterPosition(hero.X, hero.Z);
+            Vector3 look = aim.HasValue ? aim.Value - heroRoot.position : heroRoot.forward;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f)
             {
-                while (agents.Count < world.Agents.Count) agents.Add(CreateAgentView(agents.Count));
-                while (agents.Count > world.Agents.Count)
-                {
-                    AgentView last = agents[agents.Count - 1];
-                    if (last.Root != null) Destroy(last.Root.gameObject);
-                    agents.RemoveAt(agents.Count - 1);
-                }
+                heroRoot.rotation = Quaternion.Slerp(heroRoot.rotation,
+                    Quaternion.LookRotation(look.normalized), 0.35f);
+            }
+        }
+
+        private void SyncCannons()
+        {
+            while (cannonViews.Count < world.Cannons.Count)
+            {
+                GameObject cannon = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                cannon.name = "Cannon" + cannonViews.Count;
+                cannon.transform.SetParent(root, false);
+                cannon.transform.localScale = Vector3.one * 0.34f;
+                Object.Destroy(cannon.GetComponent<Collider>());
+                cannon.GetComponent<Renderer>().material = CreateMaterial(new Color(1f, 0.9f, 0.35f));
+                cannonViews.Add(cannon.transform);
             }
 
-            for (int i = 0; i < world.Agents.Count && i < agents.Count; i++)
+            while (cannonViews.Count > world.Cannons.Count)
             {
-                AgentState agent = world.Agents[i];
-                Vector3 position = ToVector(agent.X, agent.Z);
-                agents[i].Root.position = Vector3.Lerp(agents[i].Root.position, position, 0.5f);
-
-                Vector3? aim = NearestMonsterPosition(agent.X, agent.Z);
-                Vector3 look = aim.HasValue ? aim.Value - agents[i].Root.position : position + agents[i].Root.forward;
-                look.y = 0f;
-                if (look.sqrMagnitude > 0.01f)
-                {
-                    agents[i].Root.rotation = Quaternion.Slerp(
-                        agents[i].Root.rotation, Quaternion.LookRotation(look.normalized), 0.35f);
-                }
-
-                float angle = (orbitAngle + i * 90f) * Mathf.Deg2Rad;
-                agents[i].Cannon.localPosition = new Vector3(
-                    Mathf.Cos(angle) * OrbitRadius,
-                    OrbitHeight + Mathf.Sin(angle * 2f) * 0.15f,
-                    Mathf.Sin(angle) * OrbitRadius);
+                Transform last = cannonViews[cannonViews.Count - 1];
+                if (last != null) Destroy(last.gameObject);
+                cannonViews.RemoveAt(cannonViews.Count - 1);
             }
 
-            SyncMonsters();
+            AgentState hero = world.Leader;
+            for (int i = 0; i < world.Cannons.Count && i < cannonViews.Count; i++)
+            {
+                CannonState cannon = world.Cannons[i];
+                Vector3 position = ToVector(hero.X + cannon.OffsetX, hero.Z + cannon.OffsetZ);
+                position.y = CannonY + Mathf.Sin(bobTime * 2.4f + i) * 0.08f;
+                cannonViews[i].position = Vector3.Lerp(cannonViews[i].position, position, 0.5f);
+            }
         }
 
         private void SyncMonsters()
         {
             for (int i = monsters.Count - 1; i >= 0; i--)
             {
-                if (!world.Monsters.Exists(m => m.Id == monsters[i].Id))
+                bool alive = false;
+                for (int j = 0; j < world.Monsters.Count; j++)
+                {
+                    if (world.Monsters[j].Id == monsters[i].Id) { alive = true; break; }
+                }
+                if (!alive)
                 {
                     Destroy(monsters[i].Root.gameObject);
                     monsters.RemoveAt(i);
@@ -337,48 +402,8 @@ namespace TopDown.View
                     view = new MonsterView { Id = state.Id, Root = CreateMonsterView() };
                     monsters.Add(view);
                 }
-
                 view.Root.position = Vector3.Lerp(view.Root.position, ToVector(state.X, state.Z), 0.35f);
             }
-        }
-
-        private AgentView CreateAgentView(int index)
-        {
-            Transform agentRoot = new GameObject("Agent" + index).transform;
-            agentRoot.SetParent(root, false);
-            agentRoot.position = ToVector(world.Agents[index].X, world.Agents[index].Z);
-
-            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Body";
-            body.transform.SetParent(agentRoot, false);
-            body.transform.localPosition = new Vector3(0f, 1f, 0f);
-            body.transform.localScale = new Vector3(0.7f, 0.95f, 0.7f);
-            Object.Destroy(body.GetComponent<Collider>());
-            body.GetComponent<Renderer>().material = CreateMaterial(index == 0
-                ? new Color(0.25f, 0.55f, 1f)
-                : new Color(0.35f, 0.8f, 0.65f));
-
-            GameObject gun = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            gun.name = "Gun";
-            gun.transform.SetParent(agentRoot, false);
-            gun.transform.localPosition = new Vector3(0.35f, 1.25f, 0.45f);
-            gun.transform.localScale = new Vector3(0.15f, 0.15f, 0.8f);
-            Object.Destroy(gun.GetComponent<Collider>());
-            gun.GetComponent<Renderer>().material = CreateMaterial(new Color(0.9f, 0.75f, 0.25f));
-
-            GameObject cannon = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            cannon.name = "Cannon";
-            cannon.transform.SetParent(agentRoot, false);
-            cannon.transform.localScale = Vector3.one * 0.35f;
-            Object.Destroy(cannon.GetComponent<Collider>());
-            cannon.GetComponent<Renderer>().material = CreateMaterial(new Color(1f, 0.9f, 0.35f));
-
-            return new AgentView
-            {
-                Root = agentRoot,
-                Body = body.transform,
-                Cannon = cannon.transform,
-            };
         }
 
         private Transform CreateMonsterView()
@@ -414,7 +439,7 @@ namespace TopDown.View
                 line.startWidth = 0.05f;
                 line.endWidth = 0.02f;
                 line.positionCount = 2;
-                line.SetPosition(0, ToVector(shot.FromX, shot.FromZ) + Vector3.up * 1.3f);
+                line.SetPosition(0, ToVector(shot.FromX, shot.FromZ) + Vector3.up * 1.35f);
                 line.SetPosition(1, ToVector(shot.ToX, shot.ToZ) + Vector3.up * 0.6f);
                 shots.Add(new ShotView { Line = line, Expire = Time.time + 0.06f });
             }
@@ -436,7 +461,7 @@ namespace TopDown.View
         {
             if (cam == null) return;
 
-            Vector3 focus = agents.Count > 0 ? agents[0].Root.position : Vector3.zero;
+            Vector3 focus = heroRoot != null ? heroRoot.position : Vector3.zero;
             Vector3 target = focus + new Vector3(0f, 10.5f, -8.5f);
             cam.transform.position = Vector3.SmoothDamp(cam.transform.position, target, ref cameraVelocity, 0.12f);
             cam.transform.rotation = Quaternion.LookRotation((focus + Vector3.up * 0.5f) - cam.transform.position);
@@ -448,14 +473,14 @@ namespace TopDown.View
             if (hudTimer > 0f) return;
 
             hudTimer = 0.1f;
-            AgentState leader = world.Leader;
-            int hp = Mathf.Max(0, leader.Hp);
+            AgentState hero = world.Leader;
+            int hp = Mathf.Max(0, hero.Hp);
             string mode = onlineLockstep
                 ? "NET f" + expectedFrame + " / srv " + (network != null ? network.LastServerFrame : 0)
                 : "LOCAL";
-            hudText = mode + "   HP " + hp + "/" + leader.MaxHp +
-                      "\nAgents " + world.Agents.Count + "/" + LocalBattleWorld.MaxAgents +
-                      "   Cannons " + world.Agents.Count +
+            hudText = mode + "   HP " + hp + "/" + hero.MaxHp +
+                      "\nPlayer " + world.ProtagonistOwner +
+                      "   Cannons " + world.CannonCount +
                       "\nWave " + world.Wave + "   Monsters " + world.Monsters.Count +
                       "   Kills " + world.Kills;
         }
@@ -495,15 +520,15 @@ namespace TopDown.View
 
             DrawJoystick();
             DrawButton("Dodge", new Rect(Screen.width - 150f, Screen.height - 160f, 120f, 62f), () => dodgeRequested = true);
-            DrawButton("+ Agent", new Rect(Screen.width - 170f, 84f, 140f, 54f), () =>
+            DrawButton("+ Cannon", new Rect(Screen.width - 180f, 84f, 150f, 54f), () =>
             {
-                world.AddAgent();
-                SyncViews(false);
+                world.AddCannon(world.ProtagonistOwner);
+                SyncAll(false);
             });
 
             GUI.skin.label.fontSize = Mathf.RoundToInt(Screen.height * 0.018f);
             GUI.Label(new Rect(20f, Screen.height * 0.8f, Screen.width - 40f, 28f),
-                "Drag left to move | Space dodge | + add agent | R reset");
+                "Drag left to move | Space dodge | + cannon | R reset");
             GUI.skin.label.fontSize = Mathf.RoundToInt(Screen.height * 0.026f);
 
             if (world.GameOver)
