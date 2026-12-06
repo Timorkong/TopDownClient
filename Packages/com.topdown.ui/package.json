@@ -1,0 +1,14 @@
+{
+  "name": "com.topdown.ui",
+  "version": "0.1.0",
+  "displayName": "TopDown UI",
+  "description": "界面层：UI 栈/路由、HUD、面板。只依赖 Core/Data，通过事件与游戏交互，不直接引用战斗逻辑。",
+  "unity": "2021.3",
+  "author": {
+    "name": "TopDown"
+  },
+  "dependencies": {
+    "com.topdown.core": "0.1.0",
+    "com.topdown.data": "0.1.0"
+  }
+}

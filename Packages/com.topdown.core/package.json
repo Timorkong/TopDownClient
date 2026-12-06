@@ -1,0 +1,13 @@
+{
+  "name": "com.topdown.core",
+  "version": "0.1.0",
+  "displayName": "TopDown Core",
+  "description": "框架层：事件总线、服务定位、资源服务接口、对象池、游戏上下文接口。",
+  "unity": "2021.3",
+  "author": {
+    "name": "TopDown"
+  },
+  "dependencies": {
+    "com.topdown.data": "0.1.0"
+  }
+}

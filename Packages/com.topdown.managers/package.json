@@ -1,0 +1,16 @@
+{
+  "name": "com.topdown.managers",
+  "version": "0.1.0",
+  "displayName": "TopDown Managers",
+  "description": "启动装配与游戏模式流程（Boot/Loading/Login/Town/Battle）。唯一允许引用具体模块的层。",
+  "unity": "2021.3",
+  "author": {
+    "name": "TopDown"
+  },
+  "dependencies": {
+    "com.topdown.core": "0.1.0",
+    "com.topdown.data": "0.1.0",
+    "com.topdown.logic": "0.1.0",
+    "com.topdown.ui": "0.1.0"
+  }
+}

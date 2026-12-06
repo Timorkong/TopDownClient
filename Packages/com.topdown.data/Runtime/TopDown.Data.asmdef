@@ -1,0 +1,17 @@
+{
+    "name": "TopDown.Data",
+    "rootNamespace": "TopDown.Data",
+    "references": [
+        "Luban.Runtime",
+        "Google.Protobuf"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

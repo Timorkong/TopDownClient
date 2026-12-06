@@ -1,0 +1,11 @@
+{
+  "name": "com.topdown.data",
+  "version": "0.1.0",
+  "displayName": "TopDown Data",
+  "description": "配置表生成的数据模型与基础契约（Luban 生成代码 + GameMode/属性/伤害结构）。不依赖任何其他模块。",
+  "unity": "2021.3",
+  "author": {
+    "name": "TopDown"
+  },
+  "dependencies": {}
+}

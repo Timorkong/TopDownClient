@@ -1,0 +1,20 @@
+{
+    "name": "TopDown.Managers",
+    "rootNamespace": "TopDown.Managers",
+    "references": [
+        "TopDown.Core",
+        "TopDown.Data",
+        "TopDown.Logic",
+        "TopDown.View",
+        "TopDown.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,14 @@
+{
+  "name": "com.topdown.logic",
+  "version": "0.1.0",
+  "displayName": "TopDown Battle Logic",
+  "description": "战斗逻辑层：角色状态机、碰撞与命中、伤害结算、AI 决策。纯逻辑，不引用表现层。",
+  "unity": "2021.3",
+  "author": {
+    "name": "TopDown"
+  },
+  "dependencies": {
+    "com.topdown.core": "0.1.0",
+    "com.topdown.data": "0.1.0"
+  }
+}

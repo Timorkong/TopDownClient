@@ -1,0 +1,17 @@
+{
+    "name": "TopDown.Logic",
+    "rootNamespace": "TopDown.Logic",
+    "references": [
+        "TopDown.Core",
+        "TopDown.Data"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

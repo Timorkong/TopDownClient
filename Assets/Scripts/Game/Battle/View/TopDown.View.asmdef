@@ -1,0 +1,18 @@
+{
+    "name": "TopDown.View",
+    "rootNamespace": "TopDown.View",
+    "references": [
+        "TopDown.Logic",
+        "TopDown.Core",
+        "TopDown.Data"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
