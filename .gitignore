@@ -1,3 +1,4 @@
+# Unity
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
@@ -6,9 +7,28 @@
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
 MemoryCaptures/
+Recordings/
+*.apk
+*.aab
+*.unitypackage
+*.app
+*.pdb
+*.mdb
+
+# IDE
 .vs/
 .idea/
+.vscode/
 *.csproj
 *.sln
 *.user
+*.pidb
+*.booproj
+*.svd
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Local safety backups
+backup/
