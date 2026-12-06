@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Net.WebSockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Google.Protobuf;
@@ -17,7 +16,7 @@ namespace TopDown.Net
     {
         private const int MaxFrameBytes = 1024 * 1024;
 
-        private ClientWebSocket socket;
+        private IGameSocket socket;
         private CancellationTokenSource cancellation;
         private Task receiveTask;
         private readonly SemaphoreSlim sendLock = new SemaphoreSlim(1, 1);
@@ -31,7 +30,7 @@ namespace TopDown.Net
 
         public bool IsConnected
         {
-            get { return socket != null && socket.State == WebSocketState.Open; }
+            get { return socket != null && socket.IsOpen; }
         }
 
         public string PlayerId { get; private set; } = string.Empty;
@@ -60,11 +59,11 @@ namespace TopDown.Net
 
             try
             {
-                socket = new ClientWebSocket();
+                socket = CreateSocket();
                 cancellation = new CancellationTokenSource();
                 await socket.ConnectAsync(new Uri(url), cancellation.Token);
 
-                receiveTask = Task.Run(() => ReceiveLoop(cancellation.Token));
+                receiveTask = ReceiveLoop(cancellation.Token);
 
                 loginTcs = new TaskCompletionSource<LoginResponse>();
                 Send(new ClientMessage
@@ -105,7 +104,7 @@ namespace TopDown.Net
 
             try
             {
-                socket?.Dispose();
+                socket?.Close();
             }
             catch
             {
@@ -181,7 +180,7 @@ namespace TopDown.Net
 
         private void Send(ClientMessage message)
         {
-            if (socket == null || socket.State != WebSocketState.Open) return;
+            if (socket == null || !socket.IsOpen) return;
 
             byte[] bytes = message.ToByteArray();
             CancellationToken token = cancellation != null ? cancellation.Token : CancellationToken.None;
@@ -192,7 +191,7 @@ namespace TopDown.Net
                     await sendLock.WaitAsync(token);
                     try
                     {
-                        await FrameCodec.SendAsync(socket, bytes, token);
+                        await socket.SendFrameAsync(bytes, token);
                     }
                     finally
                     {
@@ -210,9 +209,9 @@ namespace TopDown.Net
         {
             try
             {
-                while (!token.IsCancellationRequested && socket != null && socket.State == WebSocketState.Open)
+                while (!token.IsCancellationRequested && socket != null && socket.IsOpen)
                 {
-                    byte[] payload = await FrameCodec.ReadAsync(socket, token);
+                    byte[] payload = await socket.ReceiveFrameAsync(token);
                     if (payload == null) break;
 
                     ServerMessage message = ServerMessage.Parser.ParseFrom(payload);
@@ -350,6 +349,15 @@ namespace TopDown.Net
             return room;
         }
 
+        private static IGameSocket CreateSocket()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return new WebGLGameSocket();
+#else
+            return new DotNetGameSocket();
+#endif
+        }
+
         private static async Task<T> Wait<T>(Task<T> task, int milliseconds) where T : class
         {
             Task completed = await Task.WhenAny(task, Task.Delay(milliseconds));
@@ -384,19 +392,7 @@ namespace TopDown.Net
 
     internal static class FrameCodec
     {
-        public static async Task<byte[]> ReadAsync(WebSocket socket, CancellationToken token)
-        {
-            byte[] header = new byte[4];
-            if (!await ReadExact(socket, header, 4, token)) return null;
-
-            int length = (header[0] << 24) | (header[1] << 16) | (header[2] << 8) | header[3];
-            if (length <= 0 || length > 1024 * 1024) return null;
-
-            byte[] payload = new byte[length];
-            return await ReadExact(socket, payload, length, token) ? payload : null;
-        }
-
-        public static async Task SendAsync(WebSocket socket, byte[] payload, CancellationToken token)
+        public static byte[] Encode(byte[] payload)
         {
             byte[] frame = new byte[4 + payload.Length];
             int length = payload.Length;
@@ -405,22 +401,17 @@ namespace TopDown.Net
             frame[2] = (byte)(length >> 8);
             frame[3] = (byte)length;
             Buffer.BlockCopy(payload, 0, frame, 4, payload.Length);
-
-            await socket.SendAsync(new ArraySegment<byte>(frame), WebSocketMessageType.Binary, true, token);
+            return frame;
         }
 
-        private static async Task<bool> ReadExact(WebSocket socket, byte[] buffer, int count, CancellationToken token)
+        public static byte[] Decode(byte[] frame)
         {
-            int read = 0;
-            while (read < count)
-            {
-                WebSocketReceiveResult result = await socket.ReceiveAsync(
-                    new ArraySegment<byte>(buffer, read, count - read), token);
-                if (result.MessageType == WebSocketMessageType.Close) return false;
-                read += result.Count;
-            }
-
-            return true;
+            if (frame == null || frame.Length < 4) return null;
+            int length = (frame[0] << 24) | (frame[1] << 16) | (frame[2] << 8) | frame[3];
+            if (length <= 0 || length + 4 > frame.Length) return null;
+            byte[] payload = new byte[length];
+            Buffer.BlockCopy(frame, 4, payload, 0, length);
+            return payload;
         }
     }
 }

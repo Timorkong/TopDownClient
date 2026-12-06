@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<linker>
+  <assembly fullname="Google.Protobuf" preserve="all" />
+  <assembly fullname="TopDown.Data" preserve="all" />
+  <assembly fullname="TopDown.Net" preserve="all" />
+</linker>
