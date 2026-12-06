@@ -44,6 +44,7 @@ namespace TopDown.Net
         public event Action<OnlineRoom> RoomChanged;
         public event Action<string> Error;
         public event Action<BattleLaunchInfo> BattleStarted;
+        public event Action RoomLeft;
 
         public GameNetwork()
         {
@@ -239,16 +240,22 @@ namespace TopDown.Net
                     break;
 
                 case ServerMessage.PayloadOneofCase.RoomList:
-                    rooms.Clear();
-                    foreach (RoomInfo info in message.RoomList.Rooms) rooms.Add(ToRoom(info));
+                    ApplyRoomList(message.RoomList.Rooms);
                     listTcs?.TrySetResult(message.RoomList);
-                    RoomsUpdated?.Invoke(new List<OnlineRoom>(rooms));
+                    break;
+
+                case ServerMessage.PayloadOneofCase.RoomListPush:
+                    ApplyRoomList(message.RoomListPush.Rooms);
                     break;
 
                 case ServerMessage.PayloadOneofCase.RoomOp:
                     if (message.RoomOp.Code != 0)
                     {
                         RaiseError(message.RoomOp.Message);
+                    }
+                    else if (message.RoomOp.Message == "left")
+                    {
+                        RoomLeft?.Invoke();
                     }
                     else if (message.RoomOp.Room != null)
                     {
@@ -325,6 +332,13 @@ namespace TopDown.Net
             Error?.Invoke(message);
         }
 
+        private void ApplyRoomList(IEnumerable<RoomInfo> source)
+        {
+            rooms.Clear();
+            foreach (RoomInfo info in source) rooms.Add(ToRoom(info));
+            RoomsUpdated?.Invoke(new List<OnlineRoom>(rooms));
+        }
+
         private static OnlineRoom ToRoom(RoomInfo info)
         {
             OnlineRoom room = new OnlineRoom
@@ -333,6 +347,8 @@ namespace TopDown.Net
                 Name = info.Name,
                 MaxPlayers = info.MaxPlayers,
                 Phase = info.State == RoomState.InBattle ? OnlineRoomPhase.InBattle : OnlineRoomPhase.Waiting,
+                HostId = info.HostId,
+                CreatedAt = info.CreatedAt,
             };
 
             foreach (PlayerInfo player in info.Players)
@@ -343,6 +359,7 @@ namespace TopDown.Net
                     DisplayName = player.DisplayName,
                     Ready = player.Ready,
                     Host = player.Host,
+                    Seat = player.Seat,
                 });
             }
 

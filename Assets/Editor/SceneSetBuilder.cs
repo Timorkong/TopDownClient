@@ -372,7 +372,150 @@ namespace TopDown.EditorTools
             CreateButton(canvas.transform, "StartGameButton", "开始游戏", GameMode.Town,
                 new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(420f, 120f));
 
+            BuildRoomCanvas();
             EditorSceneManager.SaveScene(scene, MainMenuPath);
+        }
+
+        // ── Room UI ───────────────────────────────────────────────────────────
+        private static void BuildRoomCanvas()
+        {
+            GameObject old = GameObject.Find("RoomCanvas");
+            if (old != null) Object.DestroyImmediate(old);
+
+            Canvas canvas = CreateCanvas("RoomCanvas", 20);
+            RoomPanel panel = canvas.gameObject.AddComponent<RoomPanel>();
+
+            Image background = NewImage("Background", canvas.transform, new Color(0.05f, 0.06f, 0.08f, 1f));
+            Stretch(background.rectTransform);
+
+            // 大厅
+            RectTransform lobby = NewRect("LobbyPanel", canvas.transform);
+            Stretch(lobby);
+
+            Label(lobby, "Title", "房间列表", 44, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(700f, 70f));
+
+            RectTransform scrollRoot = NewRect("RoomList", lobby);
+            Place(scrollRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(940f, 760f));
+            Image scrollBg = scrollRoot.gameObject.AddComponent<Image>();
+            scrollBg.color = new Color(1f, 1f, 1f, 0.04f);
+            ScrollRect scroll = scrollRoot.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+
+            RectTransform viewport = NewRect("Viewport", scrollRoot);
+            Stretch(viewport);
+            Image viewportImage = viewport.gameObject.AddComponent<Image>();
+            viewportImage.color = new Color(1f, 1f, 1f, 0.01f);
+            Mask mask = viewport.gameObject.AddComponent<Mask>();
+            mask.showMaskGraphic = false;
+
+            RectTransform content = NewRect("Content", viewport);
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = new Vector2(0f, 0f);
+            VerticalLayoutGroup layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = 12f;
+            layout.padding = new RectOffset(12, 12, 12, 12);
+            layout.childControlWidth = true;
+            layout.childControlHeight = false;
+            layout.childForceExpandHeight = false;
+            ContentSizeFitter fitter = content.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            scroll.viewport = viewport;
+            scroll.content = content;
+
+            Button createButton = CreatePlainButton(lobby, "CreateRoomButton", "创建房间",
+                new Vector2(0.5f, 0f), new Vector2(-170f, 170f), new Vector2(300f, 90f));
+            Button refreshButton = CreatePlainButton(lobby, "RefreshButton", "刷新",
+                new Vector2(0.5f, 0f), new Vector2(170f, 170f), new Vector2(300f, 90f));
+
+            // 创建面板
+            RectTransform create = NewRect("CreatePanel", canvas.transform);
+            Stretch(create);
+            Image createBg = create.gameObject.AddComponent<Image>();
+            createBg.color = new Color(0.05f, 0.06f, 0.08f, 1f);
+
+            Label(create, "Title", "创建房间", 44, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(600f, 70f));
+
+            InputField roomName = CreateInputField(create, new Vector2(0f, -300f));
+
+            Button confirm = CreatePlainButton(create, "ConfirmCreateButton", "创建",
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -60f), new Vector2(360f, 90f));
+            Button cancel = CreatePlainButton(create, "CancelCreateButton", "取消",
+                new Vector2(0.5f, 0.5f), new Vector2(0f, -180f), new Vector2(360f, 90f));
+
+            // 房间面板
+            RectTransform room = NewRect("RoomPanel", canvas.transform);
+            Stretch(room);
+            Image roomBg = room.gameObject.AddComponent<Image>();
+            roomBg.color = new Color(0.05f, 0.06f, 0.08f, 1f);
+
+            Text roomTitle = Label(room, "RoomTitle", "房间", 40, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(800f, 60f));
+            Text roomCode = Label(room, "RoomCode", "房号", 26, new Color(0.75f, 0.8f, 0.85f), TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -130f), new Vector2(600f, 40f));
+            Text roomStatus = Label(room, "RoomStatus", "", 24, new Color(0.8f, 0.85f, 0.9f), TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -180f), new Vector2(800f, 40f));
+
+            Text[] slotNames = new Text[4];
+            Text[] slotStates = new Text[4];
+            for (int i = 0; i < 4; i++)
+            {
+                Image slot = NewImage("Slot" + i, room, new Color(1f, 1f, 1f, 0.07f));
+                Place((RectTransform)slot.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0f, -250f - i * 110f), new Vector2(900f, 92f));
+
+                slotNames[i] = Label(slot.transform, "Name", (i + 1) + " 号位：等待玩家加入", 26, Color.white,
+                    TextAnchor.MiddleLeft, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(0f, 0f));
+                Stretch(slotNames[i].rectTransform);
+                slotNames[i].rectTransform.offsetMin = new Vector2(24f, 0f);
+                slotNames[i].rectTransform.offsetMax = new Vector2(-220f, 0f);
+
+                slotStates[i] = Label(slot.transform, "State", "-", 24, new Color(0.8f, 0.8f, 0.8f),
+                    TextAnchor.MiddleRight, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0f), new Vector2(0f, 0f));
+                Stretch(slotStates[i].rectTransform);
+                slotStates[i].rectTransform.offsetMin = new Vector2(24f, 0f);
+                slotStates[i].rectTransform.offsetMax = new Vector2(-24f, 0f);
+            }
+
+            Button ready = CreatePlainButton(room, "ReadyButton", "准备",
+                new Vector2(0.5f, 0f), new Vector2(-340f, 190f), new Vector2(300f, 90f));
+            Button start = CreatePlainButton(room, "StartButton", "开始游戏",
+                new Vector2(0.5f, 0f), new Vector2(0f, 190f), new Vector2(300f, 90f));
+            Button leave = CreatePlainButton(room, "LeaveButton", "离开房间",
+                new Vector2(0.5f, 0f), new Vector2(340f, 190f), new Vector2(300f, 90f));
+            Text readyLabel = ready.transform.Find("Label").GetComponent<Text>();
+
+            Text status = Label(canvas.transform, "Status", "", 24, new Color(0.85f, 0.85f, 0.85f),
+                TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 50f), new Vector2(1000f, 40f));
+
+            panel.lobbyRoot = lobby.gameObject;
+            panel.createRoot = create.gameObject;
+            panel.roomRoot = room.gameObject;
+            panel.roomListContent = content;
+            panel.roomNameInput = roomName;
+            panel.statusText = status;
+            panel.roomTitle = roomTitle;
+            panel.roomCode = roomCode;
+            panel.roomStatus = roomStatus;
+            panel.slotNames = slotNames;
+            panel.slotStates = slotStates;
+            panel.refreshButton = refreshButton;
+            panel.createRoomButton = createButton;
+            panel.confirmCreateButton = confirm;
+            panel.cancelCreateButton = cancel;
+            panel.readyButton = ready;
+            panel.startButton = start;
+            panel.leaveButton = leave;
+            panel.readyButtonLabel = readyLabel;
+
+            create.gameObject.SetActive(false);
+            room.gameObject.SetActive(false);
         }
 
         // ── Town ──────────────────────────────────────────────────────────────

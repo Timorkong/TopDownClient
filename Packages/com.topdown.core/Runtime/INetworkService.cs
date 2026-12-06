@@ -28,6 +28,7 @@ namespace TopDown.Core
         event Action<OnlineRoom> RoomChanged;
         event Action<string> Error;
         event Action<BattleLaunchInfo> BattleStarted;
+        event Action RoomLeft;
 
         Task RefreshRoomsAsync();
         Task CreateRoomAsync(string name, int maxPlayers);

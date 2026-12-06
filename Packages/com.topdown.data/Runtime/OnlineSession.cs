@@ -14,6 +14,7 @@ namespace TopDown.Data
         public string DisplayName = string.Empty;
         public bool Ready;
         public bool Host;
+        public int Seat = -1;
     }
 
     public sealed class OnlineRoom
@@ -22,6 +23,8 @@ namespace TopDown.Data
         public string Name = string.Empty;
         public int MaxPlayers = 4;
         public OnlineRoomPhase Phase;
+        public string HostId = string.Empty;
+        public long CreatedAt;
         public readonly List<OnlinePlayer> Players = new List<OnlinePlayer>();
     }
 
