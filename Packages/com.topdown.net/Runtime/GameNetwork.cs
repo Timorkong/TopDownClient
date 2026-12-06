@@ -37,6 +37,9 @@ namespace TopDown.Net
         public string PlayerId { get; private set; } = string.Empty;
         public string Nickname { get; private set; } = string.Empty;
         public int LastServerFrame { get; private set; }
+        public bool HasBattleLaunch { get; private set; }
+        public BattleLaunchInfo Launch { get; private set; }
+        public event Action<FrameCommand> FrameReceived;
 
         public event Action<List<OnlineRoom>> RoomsUpdated;
         public event Action<OnlineRoom> RoomChanged;
@@ -115,12 +118,11 @@ namespace TopDown.Net
             Nickname = string.Empty;
         }
 
-        public void SendFrameInput(int moveX, int moveY, bool fire, bool dodge)
+        public void SendFrameInput(int frameNumber, int moveX, int moveY, bool fire, bool dodge)
         {
             if (!IsConnected || string.IsNullOrEmpty(PlayerId)) return;
 
-            frameCounter++;
-            FrameInput frame = new FrameInput { Frame = frameCounter };
+            FrameInput frame = new FrameInput { Frame = frameNumber };
             frame.Inputs.Add(new PlayerFrameInput
             {
                 PlayerId = PlayerId,
@@ -260,15 +262,41 @@ namespace TopDown.Net
                     break;
 
                 case ServerMessage.PayloadOneofCase.BattleStart:
-                    BattleStarted?.Invoke(new BattleLaunchInfo
+                    BattleLaunchInfo launch = new BattleLaunchInfo
                     {
                         Seed = message.BattleStart.Seed,
                         RoomId = message.BattleStart.RoomId,
-                    });
+                        Players = new System.Collections.Generic.List<BattleParticipant>(),
+                    };
+                    foreach (PlayerInfo player in message.BattleStart.Players)
+                    {
+                        launch.Players.Add(new BattleParticipant
+                        {
+                            PlayerId = player.PlayerId,
+                            DisplayName = player.DisplayName,
+                        });
+                    }
+
+                    Launch = launch;
+                    HasBattleLaunch = true;
+                    BattleStarted?.Invoke(launch);
                     break;
 
                 case ServerMessage.PayloadOneofCase.Frame:
                     LastServerFrame = message.Frame.Frame;
+                    FrameCommand command = new FrameCommand { Frame = message.Frame.Frame };
+                    foreach (PlayerFrameInput input in message.Frame.Inputs)
+                    {
+                        command.Inputs.Add(new PlayerCommand
+                        {
+                            PlayerId = input.PlayerId,
+                            MoveX = input.MoveX,
+                            MoveY = input.MoveY,
+                            Fire = input.Fire,
+                            Dodge = input.Dodge,
+                        });
+                    }
+                    FrameReceived?.Invoke(command);
                     break;
 
                 case ServerMessage.PayloadOneofCase.Error:

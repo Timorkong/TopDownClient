@@ -12,10 +12,13 @@ namespace TopDown.Core
         string PlayerId { get; }
         string Nickname { get; }
         int LastServerFrame { get; }
+        bool HasBattleLaunch { get; }
+        BattleLaunchInfo Launch { get; }
+        event Action<FrameCommand> FrameReceived;
 
         Task<bool> ConnectAndLoginAsync(string url, string nickname);
         void Disconnect();
-        void SendFrameInput(int moveX, int moveY, bool fire, bool dodge);
+        void SendFrameInput(int frame, int moveX, int moveY, bool fire, bool dodge);
     }
 
     /// <summary>房间大厅：列表/创建/加入/准备/开始/离开。</summary>

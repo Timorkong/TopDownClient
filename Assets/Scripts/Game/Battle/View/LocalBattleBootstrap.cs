@@ -56,6 +56,12 @@ namespace TopDown.View
         private Vector3 cameraVelocity;
         private INetworkService network;
         private ISessionService session;
+        private bool onlineLockstep;
+        private int expectedFrame;
+        private int sentFrame;
+        private float sendTimer;
+        private readonly Queue<FrameCommand> incomingFrames = new Queue<FrameCommand>();
+        private readonly Dictionary<int, PlayerCommand> localCommands = new Dictionary<int, PlayerCommand>();
 
         private sealed class AgentView
         {
@@ -90,7 +96,12 @@ namespace TopDown.View
             DisableLegacyContent();
             SetupCamera();
             CreateRoot();
-            world = new LocalBattleWorld(Seed);
+
+            onlineLockstep = session != null && session.IsOnline &&
+                             network != null && network.HasBattleLaunch;
+            int seed = onlineLockstep ? network.Launch.Seed : Seed;
+            world = new LocalBattleWorld(seed);
+            if (onlineLockstep) network.FrameReceived += OnFrameReceived;
             SyncViews(true);
             white = Texture2D.whiteTexture;
             lineMaterial = new Material(Shader.Find("Sprites/Default"));
@@ -99,7 +110,13 @@ namespace TopDown.View
         private void OnDestroy()
         {
             if (instance == this) instance = null;
+            if (network != null) network.FrameReceived -= OnFrameReceived;
             if (lineMaterial != null) Destroy(lineMaterial);
+        }
+
+        private void OnFrameReceived(FrameCommand frame)
+        {
+            incomingFrames.Enqueue(frame);
         }
 
         private void DisableLegacyContent()
@@ -161,24 +178,57 @@ namespace TopDown.View
                 SyncViews(false);
             }
 
-            accumulator += Time.deltaTime;
-            int guard = 0;
-            while (accumulator >= TickSeconds && guard < 3)
+            if (onlineLockstep && network != null)
             {
-                accumulator -= TickSeconds;
-                guard++;
-
-                int moveX = ReadMoveX();
-                int moveY = ReadMoveY();
-                bool dodge = ReadDodge();
-
-                world.Step(moveX, moveY, dodge);
-                if (session != null && session.IsOnline && network != null)
+                sendTimer += Time.deltaTime;
+                while (sendTimer >= TickSeconds)
                 {
-                    network.SendFrameInput(moveX, moveY, false, dodge);
+                    sendTimer -= TickSeconds;
+                    sentFrame++;
+
+                    int mx = ReadMoveX();
+                    int my = ReadMoveY();
+                    bool dodge = ReadDodge();
+                    PlayerCommand command = new PlayerCommand
+                    {
+                        PlayerId = network.PlayerId,
+                        MoveX = mx,
+                        MoveY = my,
+                        Dodge = dodge,
+                    };
+                    localCommands[sentFrame] = command;
+                    network.SendFrameInput(sentFrame, mx, my, false, dodge);
                 }
 
-                ConsumeShots();
+                while (incomingFrames.Count > 0)
+                {
+                    FrameCommand frame = incomingFrames.Dequeue();
+                    if (frame.Frame <= expectedFrame) continue;
+
+                    PlayerCommand local;
+                    if (!localCommands.TryGetValue(frame.Frame, out local))
+                    {
+                        local = new PlayerCommand { PlayerId = network.PlayerId };
+                    }
+                    localCommands.Remove(frame.Frame);
+
+                    world.Step(local.MoveX, local.MoveY, local.Dodge);
+                    expectedFrame = frame.Frame;
+                    ConsumeShots();
+                }
+            }
+            else
+            {
+                accumulator += Time.deltaTime;
+                int guard = 0;
+                while (accumulator >= TickSeconds && guard < 3)
+                {
+                    accumulator -= TickSeconds;
+                    guard++;
+
+                    world.Step(ReadMoveX(), ReadMoveY(), ReadDodge());
+                    ConsumeShots();
+                }
             }
 
             orbitAngle += Time.deltaTime * 160f;
@@ -400,7 +450,10 @@ namespace TopDown.View
             hudTimer = 0.1f;
             AgentState leader = world.Leader;
             int hp = Mathf.Max(0, leader.Hp);
-            hudText = "LOCAL   HP " + hp + "/" + leader.MaxHp +
+            string mode = onlineLockstep
+                ? "NET f" + expectedFrame + " / srv " + (network != null ? network.LastServerFrame : 0)
+                : "LOCAL";
+            hudText = mode + "   HP " + hp + "/" + leader.MaxHp +
                       "\nAgents " + world.Agents.Count + "/" + LocalBattleWorld.MaxAgents +
                       "   Cannons " + world.Agents.Count +
                       "\nWave " + world.Wave + "   Monsters " + world.Monsters.Count +

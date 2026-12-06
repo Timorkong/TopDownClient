@@ -29,5 +29,6 @@ namespace TopDown.Data
     {
         public int Seed;
         public string RoomId;
+        public List<BattleParticipant> Players;
     }
 }
