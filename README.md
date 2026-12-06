@@ -8,7 +8,7 @@
 Assets/                 Unity 资源与脚本（场景、预制体、View、UI 场景）
 Packages/               UPM 包（Data / Core / Managers / Logic / UI）
   com.topdown.data/     配置、DTO、协议生成代码
-Tools/Luban/            Excel → C# + JSON 的配置表工具链
+Tools/                  （Luban 已移到 Server 仓库）
 docs/                   架构与场景说明
 backup/                 本地备份（已 gitignore）
 ```
@@ -25,7 +25,7 @@ backup/                 本地备份（已 gitignore）
 
 ```bash
 # 配置表（在 Client 根目录）
-bash Tools/Luban/gen_client.sh
+bash ../Server/Tools/Luban/gen_client.sh
 
 # 协议（需要同级 Server 仓库，会同时写客户端和服务端）
 bash ../Server/proto/gen.sh

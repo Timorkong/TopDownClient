@@ -112,12 +112,12 @@ Game/Managers/
 
 ### Luban 配置表
 
-- 工具链在客户端仓库 `Client/Tools/Luban/`：`Datas/`（Excel 源表）、`Tools/Luban/`（Luban 4.10.2）、`luban.conf`、`gen_client.sh`、`generate_tables.py`。
-- 生成命令：`bash Tools/Luban/gen_client.sh`（在 Client 仓库根目录）
+- 工具链在服务器仓库 `Server/Tools/Luban/`：`Datas/`（Excel 源表）、`Tools/Luban/`（Luban 4.10.2）、`luban.conf`、`gen_client.sh`、`generate_tables.py`。
+- 生成命令：`bash ../Server/Tools/Luban/gen_client.sh`（在 Client 仓库根目录，或直接在 Server 仓库执行）
   - C# 代码 → `Client/Packages/com.topdown.data/Runtime/Generated`
   - JSON 数据 → `Client/Assets/Data/Table`
 - 初始表：`hero`（角色属性/初始武器/模型路径）、`item`（装备：武器/护甲）、`game_const`（全局常量）。
-- 新增表：在 `Tools/Luban/Datas` 加 xlsx（`##var`/`##type`/`##group`/`##` 四行头），再跑生成脚本；`generate_tables.py` 会自动更新 `__tables__.xlsx`。
+- 新增表：在 `Server/Tools/Luban/Datas` 加 xlsx（`##var`/`##type`/`##group`/`##` 四行头），再跑生成脚本；`generate_tables.py` 会自动更新 `__tables__.xlsx`。
 - Luban 运行时：`Client/Assets/Plugins/Luban/Runtime`（`Luban.Runtime.asmdef`，autoReferenced）。
 
 ### YooAsset 资源

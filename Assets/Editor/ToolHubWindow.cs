@@ -52,7 +52,7 @@ namespace TopDown.EditorTools
             if (GUILayout.Button("导出表格", GUILayout.Height(56f)))
             {
                 ConfirmAndRun("导出表格",
-                    Path.Combine(ClientRoot, "Tools/Luban/gen_client.sh"),
+                    Path.Combine(ProjectRoot, "Server/Tools/Luban/gen_client.sh"),
                     "将重新执行 Luban 导出，覆盖生成的 C# 与 JSON。继续？");
             }
 
