@@ -7,7 +7,8 @@
         "TopDown.Logic",
         "TopDown.View",
         "TopDown.UI",
-        "TopDown.Net"
+        "TopDown.Net",
+        "YooAsset"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

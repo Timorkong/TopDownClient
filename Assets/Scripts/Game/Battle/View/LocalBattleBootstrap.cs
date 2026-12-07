@@ -123,10 +123,10 @@ namespace TopDown.View
             }
 
             int pending = 4;
-            prefabs.LoadPrefabAsync("Prefabs/Battle/Protagonist", prefab => { protagonistPrefab = prefab; pending--; });
-            prefabs.LoadPrefabAsync("Prefabs/Battle/Cannon", prefab => { cannonPrefab = prefab; pending--; });
-            prefabs.LoadPrefabAsync("Prefabs/Battle/Monster", prefab => { monsterPrefab = prefab; pending--; });
-            prefabs.LoadPrefabAsync("Prefabs/Battle/MonsterBullet", prefab =>
+            prefabs.LoadPrefabAsync(PrefabLocations.Protagonist, prefab => { protagonistPrefab = prefab; pending--; });
+            prefabs.LoadPrefabAsync(PrefabLocations.Cannon, prefab => { cannonPrefab = prefab; pending--; });
+            prefabs.LoadPrefabAsync(PrefabLocations.Monster, prefab => { monsterPrefab = prefab; pending--; });
+            prefabs.LoadPrefabAsync(PrefabLocations.MonsterBullet, prefab =>
             {
                 bulletPrefab = prefab != null ? prefab.GetComponent<MonsterBulletView>() : null;
                 pending--;
@@ -381,6 +381,8 @@ namespace TopDown.View
 
         private void CreateHero()
         {
+            if (heroRoot != null) return;
+
             GameObject hero = Instantiate(protagonistPrefab, root);
             hero.name = "Protagonist";
             heroRoot = hero.transform;

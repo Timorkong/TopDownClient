@@ -9,9 +9,9 @@ namespace TopDown.EditorTools
     /// <summary>生成 UI 与战斗 Prefab（UI 从现有场景提取一次，战斗 Prefab 程序化创建）。</summary>
     public static class PrefabBuilder
     {
-        private const string UiDir = "Assets/Resources/Prefabs/UI";
-        private const string BattleDir = "Assets/Resources/Prefabs/Battle";
-        private const string MaterialDir = "Assets/Resources/Materials";
+        private const string UiDir = "Assets/Data/UI";
+        private const string BattleDir = "Assets/Data/Character/Battle";
+        private const string MaterialDir = "Assets/Data/Character/Materials";
 
         [MenuItem("Tools/TopDown/Build Prefabs")]
         public static void Build()
@@ -23,7 +23,6 @@ namespace TopDown.EditorTools
             }
 
             EnsureFolders();
-            ExtractUiPrefabs();
             BuildBattlePrefabs();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -33,8 +32,6 @@ namespace TopDown.EditorTools
 
         private static void EnsureFolders()
         {
-            CreateFolder("Assets/Resources");
-            CreateFolder("Assets/Resources/Prefabs");
             CreateFolder(UiDir);
             CreateFolder(BattleDir);
             CreateFolder(MaterialDir);
@@ -45,39 +42,9 @@ namespace TopDown.EditorTools
             if (AssetDatabase.IsValidFolder(path)) return;
             string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
             string name = Path.GetFileName(path);
-            if (!string.IsNullOrEmpty(parent)) AssetDatabase.CreateFolder(parent, name);
-        }
-
-        private static void ExtractUiPrefabs()
-        {
-            ExtractFromScene("Assets/Data/Scenes/Enter.unity", "LoadingCanvas", UiDir + "/LoadingCanvas.prefab");
-            ExtractFromScene("Assets/Data/Scenes/Login.unity", "LoginCanvas", UiDir + "/LoginCanvas.prefab");
-            ExtractFromScene("Assets/Data/Scenes/MainMenu.unity", "MainMenuCanvas", UiDir + "/MainMenuCanvas.prefab");
-            ExtractFromScene("Assets/Data/Scenes/MainMenu.unity", "RoomCanvas", UiDir + "/RoomCanvas.prefab");
-            ExtractFromScene("Assets/Data/Scenes/Town.unity", "TownCanvas", UiDir + "/TownCanvas.prefab");
-            ExtractFromScene("Assets/Data/Scenes/Battle.unity", "BattleHudCanvas", UiDir + "/BattleHudCanvas.prefab");
-            ExtractFromScene("Assets/Data/Scenes/Battle.unity", "BattleExitCanvas", UiDir + "/BattleExitCanvas.prefab");
-        }
-
-        private static void ExtractFromScene(string scenePath, string objectName, string prefabPath)
-        {
-            if (!File.Exists(scenePath)) return;
-
-            UnityEngine.SceneManagement.Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-            GameObject target = null;
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                if (root.name == objectName) { target = root; break; }
-            }
-
-            if (target == null)
-            {
-                Debug.LogWarning("[PrefabBuilder] " + objectName + " not found in " + scenePath);
-                return;
-            }
-
-            PrefabUtility.SaveAsPrefabAsset(target, prefabPath);
-            Debug.Log("[PrefabBuilder] saved " + prefabPath);
+            if (string.IsNullOrEmpty(parent)) return;
+            if (!AssetDatabase.IsValidFolder(parent)) CreateFolder(parent);
+            AssetDatabase.CreateFolder(parent, name);
         }
 
         private static void BuildBattlePrefabs()
@@ -95,7 +62,7 @@ namespace TopDown.EditorTools
             body.transform.localPosition = new Vector3(0f, 1f, 0f);
             body.transform.localScale = new Vector3(0.7f, 0.95f, 0.7f);
             Object.DestroyImmediate(body.GetComponent<Collider>());
-            body.GetComponent<Renderer>().sharedMaterial = CreateMaterial("Protagonist.mat", new Color(0.25f, 0.55f, 1f));
+            body.GetComponent<Renderer>().sharedMaterial = CreateMaterial("ProtagonistMat.mat", new Color(0.25f, 0.55f, 1f));
 
             GameObject gun = GameObject.CreatePrimitive(PrimitiveType.Cube);
             gun.name = "Gun";
@@ -103,7 +70,7 @@ namespace TopDown.EditorTools
             gun.transform.localPosition = new Vector3(0.35f, 1.25f, 0.45f);
             gun.transform.localScale = new Vector3(0.15f, 0.15f, 0.8f);
             Object.DestroyImmediate(gun.GetComponent<Collider>());
-            gun.GetComponent<Renderer>().sharedMaterial = CreateMaterial("Cannon.mat", new Color(0.9f, 0.75f, 0.25f));
+            gun.GetComponent<Renderer>().sharedMaterial = CreateMaterial("CannonMat.mat", new Color(0.9f, 0.75f, 0.25f));
             PrefabUtility.SaveAsPrefabAsset(hero, BattleDir + "/Protagonist.prefab");
             Object.DestroyImmediate(hero);
 
@@ -112,7 +79,7 @@ namespace TopDown.EditorTools
             cannon.name = "Cannon";
             cannon.transform.localScale = Vector3.one * 0.34f;
             Object.DestroyImmediate(cannon.GetComponent<Collider>());
-            cannon.GetComponent<Renderer>().sharedMaterial = CreateMaterial("Cannon.mat", new Color(1f, 0.9f, 0.35f));
+            cannon.GetComponent<Renderer>().sharedMaterial = CreateMaterial("CannonMat.mat", new Color(1f, 0.9f, 0.35f));
             PrefabUtility.SaveAsPrefabAsset(cannon, BattleDir + "/Cannon.prefab");
             Object.DestroyImmediate(cannon);
 
@@ -122,7 +89,7 @@ namespace TopDown.EditorTools
             monster.transform.localScale = new Vector3(0.85f, 0.85f, 0.85f);
             monster.transform.position = new Vector3(0f, 0.45f, 0f);
             Object.DestroyImmediate(monster.GetComponent<Collider>());
-            monster.GetComponent<Renderer>().sharedMaterial = CreateMaterial("Monster.mat", new Color(0.85f, 0.25f, 0.22f));
+            monster.GetComponent<Renderer>().sharedMaterial = CreateMaterial("MonsterMat.mat", new Color(0.85f, 0.25f, 0.22f));
             PrefabUtility.SaveAsPrefabAsset(monster, BattleDir + "/Monster.prefab");
             Object.DestroyImmediate(monster);
 
@@ -131,7 +98,7 @@ namespace TopDown.EditorTools
             bullet.name = "MonsterBullet";
             bullet.transform.localScale = Vector3.one * 0.22f;
             Object.DestroyImmediate(bullet.GetComponent<Collider>());
-            bullet.GetComponent<Renderer>().sharedMaterial = CreateMaterial("Bullet.mat", new Color(1f, 0.35f, 0.2f));
+            bullet.GetComponent<Renderer>().sharedMaterial = CreateMaterial("BulletMat.mat", new Color(1f, 0.35f, 0.2f));
             bullet.AddComponent<MonsterBulletView>();
             PrefabUtility.SaveAsPrefabAsset(bullet, BattleDir + "/MonsterBullet.prefab");
             Object.DestroyImmediate(bullet);

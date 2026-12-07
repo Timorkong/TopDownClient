@@ -1,0 +1,312 @@
+{
+    "FileVersion": "2025.9.30",
+    "EnableAddressable": true,
+    "SupportExtensionless": true,
+    "LocationToLower": false,
+    "IncludeAssetGUID": false,
+    "ReplaceAssetPathWithAddress": false,
+    "OutputNameStyle": 0,
+    "BuildBundleType": 1,
+    "BuildPipeline": "EditorSimulateBuildPipeline",
+    "PackageName": "DefaultPackage",
+    "PackageVersion": "Simulate",
+    "PackageNote": "12/7/2026 11:04:52 PM",
+    "AssetList": [
+        {
+            "Address": "Cannon",
+            "AssetPath": "Assets/Data/Character/Battle/Cannon.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 0,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "Monster",
+            "AssetPath": "Assets/Data/Character/Battle/Monster.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 0,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "MonsterBullet",
+            "AssetPath": "Assets/Data/Character/Battle/MonsterBullet.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 0,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "Protagonist",
+            "AssetPath": "Assets/Data/Character/Battle/Protagonist.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 0,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "BulletMat",
+            "AssetPath": "Assets/Data/Character/Materials/BulletMat.mat",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 1,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "CannonMat",
+            "AssetPath": "Assets/Data/Character/Materials/CannonMat.mat",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 1,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "MonsterMat",
+            "AssetPath": "Assets/Data/Character/Materials/MonsterMat.mat",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 1,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "ProtagonistMat",
+            "AssetPath": "Assets/Data/Character/Materials/ProtagonistMat.mat",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 1,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "Battle",
+            "AssetPath": "Assets/Data/Scenes/Battle.unity",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 2,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "Enter",
+            "AssetPath": "Assets/Data/Scenes/Enter.unity",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 3,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "Login",
+            "AssetPath": "Assets/Data/Scenes/Login.unity",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 4,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "MainMenu",
+            "AssetPath": "Assets/Data/Scenes/MainMenu.unity",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 5,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "Town",
+            "AssetPath": "Assets/Data/Scenes/Town.unity",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 6,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "tbgameconst",
+            "AssetPath": "Assets/Data/Table/tbgameconst.json",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 7,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "tbhero",
+            "AssetPath": "Assets/Data/Table/tbhero.json",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 8,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "tbitem",
+            "AssetPath": "Assets/Data/Table/tbitem.json",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 9,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "BattleExitCanvas",
+            "AssetPath": "Assets/Data/UI/BattleExitCanvas.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 10,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "BattleHudCanvas",
+            "AssetPath": "Assets/Data/UI/BattleHudCanvas.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 10,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "LoadingCanvas",
+            "AssetPath": "Assets/Data/UI/LoadingCanvas.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 10,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "LoginCanvas",
+            "AssetPath": "Assets/Data/UI/LoginCanvas.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 10,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "MainMenuCanvas",
+            "AssetPath": "Assets/Data/UI/MainMenuCanvas.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 10,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "RoomCanvas",
+            "AssetPath": "Assets/Data/UI/RoomCanvas.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 10,
+            "DependBundleIDs": []
+        },
+        {
+            "Address": "TownCanvas",
+            "AssetPath": "Assets/Data/UI/TownCanvas.prefab",
+            "AssetGUID": "",
+            "AssetTags": [],
+            "BundleID": 10,
+            "DependBundleIDs": []
+        }
+    ],
+    "BundleList": [
+        {
+            "BundleName": "assets_data_character_battle.bundle",
+            "UnityCRC": 0,
+            "FileHash": "3b871612f426651bddfc8d92427fd05c",
+            "FileCRC": 0,
+            "FileSize": 13445,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        },
+        {
+            "BundleName": "assets_data_character_materials.bundle",
+            "UnityCRC": 0,
+            "FileHash": "62a6ecc4a4e88c9a0256a4df43afa551",
+            "FileCRC": 0,
+            "FileSize": 8419,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        },
+        {
+            "BundleName": "assets_data_scenes_battle.bundle",
+            "UnityCRC": 0,
+            "FileHash": "b69b7236f95a8b9021965c6b73438d3f",
+            "FileCRC": 0,
+            "FileSize": 25069,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        },
+        {
+            "BundleName": "assets_data_scenes_enter.bundle",
+            "UnityCRC": 0,
+            "FileHash": "310dd27c1206d3135ac63a18669f81a6",
+            "FileCRC": 0,
+            "FileSize": 4772,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        },
+        {
+            "BundleName": "assets_data_scenes_login.bundle",
+            "UnityCRC": 0,
+            "FileHash": "6d60ca386add81cba58477c9f0110219",
+            "FileCRC": 0,
+            "FileSize": 9791,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        },
+        {
+            "BundleName": "assets_data_scenes_mainmenu.bundle",
+            "UnityCRC": 0,
+            "FileHash": "0f94ed63eb6a5a706e8ab21f968c44f9",
+            "FileCRC": 0,
+            "FileSize": 9791,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        },
+        {
+            "BundleName": "assets_data_scenes_town.bundle",
+            "UnityCRC": 0,
+            "FileHash": "2f40cb4dfd4a74eae9ba0817a6342a9a",
+            "FileCRC": 0,
+            "FileSize": 12487,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        },
+        {
+            "BundleName": "assets_data_table_tbgameconst_json.rawfile",
+            "UnityCRC": 0,
+            "FileHash": "803ed4fcfbe9fd29ca1260950ed5c4b6",
+            "FileCRC": 0,
+            "FileSize": 146,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        },
+        {
+            "BundleName": "assets_data_table_tbhero_json.rawfile",
+            "UnityCRC": 0,
+            "FileHash": "ab88700a1ac1c5c9fc070c0b52011fc5",
+            "FileCRC": 0,
+            "FileSize": 637,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        },
+        {
+            "BundleName": "assets_data_table_tbitem_json.rawfile",
+            "UnityCRC": 0,
+            "FileHash": "e5e4faf8a009866be02dd34edbb52c1b",
+            "FileCRC": 0,
+            "FileSize": 1568,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        },
+        {
+            "BundleName": "assets_data_ui.bundle",
+            "UnityCRC": 0,
+            "FileHash": "b5da30cdcc2b4f38138b64a55d72ff20",
+            "FileCRC": 0,
+            "FileSize": 260093,
+            "Encrypted": false,
+            "Tags": [],
+            "DependBundleIDs": []
+        }
+    ]
+}

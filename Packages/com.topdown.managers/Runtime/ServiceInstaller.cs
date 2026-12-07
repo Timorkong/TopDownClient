@@ -15,7 +15,7 @@ namespace TopDown.Managers
         {
             EventBus events = new EventBus();
             IResourceService resources = new NullResourceService();
-            IPrefabService prefabs = new ResourcesPrefabService();
+            IPrefabService prefabs = new YooAssetPrefabService();
             GameModeFlow flow = new GameModeFlow(events);
             ISessionService session = new SessionService();
             GameNetwork network = new GameNetwork();
@@ -33,6 +33,8 @@ namespace TopDown.Managers
             ServiceLocator.Register(session);
             ServiceLocator.Register<INetworkService>(network);
             ServiceLocator.Register<IRoomService>(network);
+
+            ModeUiService ui = new ModeUiService(events, session, prefabs);
 
             Debug.Log("[ServiceInstaller] services installed");
         }

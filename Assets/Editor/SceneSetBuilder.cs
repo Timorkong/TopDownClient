@@ -67,10 +67,10 @@ namespace TopDown.EditorTools
             DestroyIfExists("BattleExitCanvas");
             DestroyIfExists("CM vcam");
             DestroyIfExists("BattleView");
+            DestroyIfExists("BattleHudLoader");
+            DestroyIfExists("BattleExitLoader");
 
             EnsureEventSystem();
-            AddUiLoader("BattleHudLoader", "Prefabs/UI/BattleHudCanvas", false, false);
-            AddUiLoader("BattleExitLoader", "Prefabs/UI/BattleExitCanvas", false, false);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -250,7 +250,6 @@ namespace TopDown.EditorTools
 
             GameObject game = new GameObject("Game");
             game.AddComponent<GameManager>();
-            AddUiLoader("LoadingLoader", "Prefabs/UI/LoadingCanvas", false, true);
 
             EditorSceneManager.SaveScene(scene, EnterPath);
         }
@@ -292,7 +291,6 @@ namespace TopDown.EditorTools
             AddCamera();
             AddLight();
             EnsureEventSystem();
-            AddUiLoader("LoginLoader", "Prefabs/UI/LoginCanvas", false, false);
 
             EditorSceneManager.SaveScene(scene, LoginPath);
         }
@@ -334,8 +332,6 @@ namespace TopDown.EditorTools
             AddCamera();
             AddLight();
             EnsureEventSystem();
-            AddUiLoader("MainMenuLoader", "Prefabs/UI/MainMenuCanvas", false, false);
-            AddUiLoader("RoomLoader", "Prefabs/UI/RoomCanvas", true, false);
 
             EditorSceneManager.SaveScene(scene, MainMenuPath);
         }
@@ -491,7 +487,6 @@ namespace TopDown.EditorTools
             AddLight();
             EnsureEventSystem();
             AddGround();
-            AddUiLoader("TownLoader", "Prefabs/UI/TownCanvas", false, false);
 
             EditorSceneManager.SaveScene(scene, TownPath);
         }
@@ -634,15 +629,6 @@ namespace TopDown.EditorTools
         {
             GameObject go = GameObject.Find(name);
             if (go != null) Object.DestroyImmediate(go);
-        }
-
-        private static void AddUiLoader(string name, string prefabPath, bool onlineOnly, bool persistent)
-        {
-            GameObject go = new GameObject(name);
-            UiPrefabLoader loader = go.AddComponent<UiPrefabLoader>();
-            loader.prefabPath = prefabPath;
-            loader.onlineOnly = onlineOnly;
-            loader.persistent = persistent;
         }
 
         private static void SetBuildSettings()
