@@ -32,3 +32,6 @@ Thumbs.db
 
 # Local safety backups
 backup/
+
+# YooAsset build output
+Bundles/

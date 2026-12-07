@@ -69,6 +69,7 @@ namespace TopDown.View
         private MonsterBulletView bulletPrefab;
         private BulletViewPool bulletPool;
         private bool hidPrefabHud;
+        private bool assetsReady;
 
         private sealed class MonsterView
         {
@@ -160,6 +161,11 @@ namespace TopDown.View
             bulletPool = new BulletViewPool(bulletPrefab, bulletRoot, root);
 
             SyncAll(true);
+            assetsReady = heroRoot != null;
+            if (!assetsReady)
+            {
+                Debug.LogError("[Battle] protagonist prefab failed to instantiate");
+            }
         }
 
         private void OnDestroy()
@@ -224,7 +230,7 @@ namespace TopDown.View
 
         private void Update()
         {
-            if (world == null) return;
+            if (world == null || !assetsReady) return;
 
             if (Input.GetKeyDown(KeyCode.R)) ResetWorld();
             if (Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.Plus) ||
@@ -328,6 +334,8 @@ namespace TopDown.View
 
         private void ResetWorld()
         {
+            if (!assetsReady) return;
+
             world = new LocalBattleWorld(onlineLockstep ? network.Launch.Seed : Seed);
             if (onlineLockstep) world.ConfigurePlayers(network.Launch.Players);
 
@@ -382,6 +390,13 @@ namespace TopDown.View
         private void CreateHero()
         {
             if (heroRoot != null) return;
+
+            if (protagonistPrefab == null)
+            {
+                Debug.LogError("[Battle] protagonist prefab is null");
+                assetsReady = false;
+                return;
+            }
 
             GameObject hero = Instantiate(protagonistPrefab, root);
             hero.name = "Protagonist";
