@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TopDown.Core;
 using TopDown.Data;
 using TopDown.Logic;
+using Cinemachine;
 using UnityEngine;
 
 namespace TopDown.View
@@ -42,6 +43,7 @@ namespace TopDown.View
         private readonly List<ShotView> shots = new List<ShotView>();
 
         private Camera cam;
+        private CinemachineVirtualCamera vcam;
         private float accumulator;
         private float bobTime;
         private Vector2 joystick;
@@ -161,6 +163,7 @@ namespace TopDown.View
             bulletPool = new BulletViewPool(bulletPrefab, bulletRoot, root);
 
             SyncAll(true);
+            BindVirtualCamera();
             assetsReady = heroRoot != null;
             if (!assetsReady)
             {
@@ -187,8 +190,6 @@ namespace TopDown.View
             Disable("Targets");
             Disable("MobileHUD");
             Disable("BattleHudCanvas");
-            Disable("CM vcam");
-
             GameObject exitCanvas = GameObject.Find("BattleExitCanvas");
             if (exitCanvas != null)
             {
@@ -196,11 +197,6 @@ namespace TopDown.View
                 if (title != null) title.gameObject.SetActive(false);
             }
 
-            if (Camera.main != null)
-            {
-                Behaviour brain = Camera.main.GetComponent("CinemachineBrain") as Behaviour;
-                if (brain != null) brain.enabled = false;
-            }
         }
 
         private static void Disable(string name)
@@ -219,8 +215,19 @@ namespace TopDown.View
                 go.tag = "MainCamera";
             }
 
-            cam.transform.position = new Vector3(0f, 11f, -9f);
-            cam.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 0.5f, 0f) - cam.transform.position);
+            vcam = FindObjectOfType<CinemachineVirtualCamera>();
+            if (vcam == null)
+            {
+                cam.transform.position = new Vector3(0f, 11f, -9f);
+                cam.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 0.5f, 0f) - cam.transform.position);
+            }
+        }
+
+        private void BindVirtualCamera()
+        {
+            if (vcam == null || heroRoot == null) return;
+            vcam.Follow = heroRoot;
+            vcam.LookAt = heroRoot;
         }
 
         private void CreateRoot()
@@ -263,7 +270,7 @@ namespace TopDown.View
                 }
             }
 
-            UpdateCamera();
+            if (vcam == null) UpdateCamera();
             UpdateShots();
             UpdateHud();
         }
@@ -352,6 +359,7 @@ namespace TopDown.View
             expectedFrame = 0;
             sentFrame = 0;
             SyncAll(true);
+            BindVirtualCamera();
         }
 
         private int ReadMoveX()

@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Cinemachine;
 using TopDown.Data;
 using TopDown.Managers;
 using TopDown.UI;
@@ -65,12 +66,12 @@ namespace TopDown.EditorTools
             DestroyIfExists("MobileHUD");
             DestroyIfExists("BattleHudCanvas");
             DestroyIfExists("BattleExitCanvas");
-            DestroyIfExists("CM vcam");
             DestroyIfExists("BattleView");
             DestroyIfExists("BattleHudLoader");
             DestroyIfExists("BattleExitLoader");
 
             EnsureEventSystem();
+            SetupBattleVirtualCamera();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -86,6 +87,37 @@ namespace TopDown.EditorTools
                 new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(300f, 60f));
             CreateButton(canvas.transform, "ExitBattleButton", "退出战斗", GameMode.Town,
                 new Vector2(0.5f, 0f), new Vector2(0f, 120f), new Vector2(360f, 100f));
+        }
+
+        private static void SetupBattleVirtualCamera()
+        {
+            GameObject camera = GameObject.Find("Main Camera");
+            if (camera == null)
+            {
+                AddCamera();
+                camera = GameObject.Find("Main Camera");
+            }
+
+            if (camera.GetComponent<CinemachineBrain>() == null)
+            {
+                camera.AddComponent<CinemachineBrain>();
+            }
+
+            DestroyIfExists("CM vcam");
+            GameObject vcamObject = new GameObject("CM vcam");
+            CinemachineVirtualCamera vcam = vcamObject.AddComponent<CinemachineVirtualCamera>();
+            vcam.Priority = 10;
+            vcam.m_Lens.FieldOfView = 60f;
+
+            CinemachineTransposer transposer = vcam.AddCinemachineComponent<CinemachineTransposer>();
+            transposer.m_BindingMode = CinemachineTransposer.BindingMode.WorldSpace;
+            transposer.m_FollowOffset = new Vector3(0f, 10.5f, -8.5f);
+            transposer.m_XDamping = 1f;
+            transposer.m_YDamping = 1f;
+            transposer.m_ZDamping = 1f;
+
+            CinemachineComposer composer = vcam.AddCinemachineComponent<CinemachineComposer>();
+            composer.m_TrackedObjectOffset = new Vector3(0f, 0.8f, 0f);
         }
 
         // ── Battle HUD ────────────────────────────────────────────────────────
