@@ -9,6 +9,7 @@ namespace TopDown.Data
         public const string RoomCanvas = "RoomCanvas";
         public const string TownCanvas = "TownCanvas";
         public const string BattleHudCanvas = "BattleHudCanvas";
+        public const string BattleStatusHud = "BattleStatusHud";
         public const string BattleExitCanvas = "BattleExitCanvas";
 
         public const string Protagonist = "Protagonist";

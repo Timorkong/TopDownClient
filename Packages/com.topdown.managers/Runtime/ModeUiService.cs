@@ -64,7 +64,7 @@ namespace TopDown.Managers
                     break;
 
                 case GameMode.Battle:
-                    LoadInto(modeRoot, PrefabLocations.BattleHudCanvas, null);
+                    LoadInto(modeRoot, PrefabLocations.BattleStatusHud, null);
                     LoadInto(modeRoot, PrefabLocations.BattleExitCanvas, null);
                     break;
             }

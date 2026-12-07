@@ -112,7 +112,7 @@ namespace TopDown.Net
             active = this;
             opening = new TaskCompletionSource<bool>();
             GameObject receiver = new GameObject("WebGLSocketReceiver");
-            Object.DontDestroyOnLoad(receiver);
+            UnityEngine.Object.DontDestroyOnLoad(receiver);
             receiver.AddComponent<WebGLSocketReceiver>();
             TopDownWS_Create(uri.ToString(), receiver.name);
             return WaitOpen(token);

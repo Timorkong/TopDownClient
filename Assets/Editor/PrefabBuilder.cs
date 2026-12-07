@@ -2,7 +2,9 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 using TopDown.View;
+using TopDown.UI;
 
 namespace TopDown.EditorTools
 {
@@ -23,6 +25,7 @@ namespace TopDown.EditorTools
             }
 
             EnsureFolders();
+            BuildBattleStatusHud();
             BuildBattlePrefabs();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -45,6 +48,39 @@ namespace TopDown.EditorTools
             if (string.IsNullOrEmpty(parent)) return;
             if (!AssetDatabase.IsValidFolder(parent)) CreateFolder(parent);
             AssetDatabase.CreateFolder(parent, name);
+        }
+
+        private static void BuildBattleStatusHud()
+        {
+            GameObject root = new GameObject("BattleStatusHud", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            Canvas canvas = root.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 25;
+
+            CanvasScaler scaler = root.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            GameObject textObject = new GameObject("Status", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            textObject.transform.SetParent(root.transform, false);
+            Text text = textObject.GetComponent<Text>();
+            text.fontSize = 24;
+            text.color = Color.white;
+            text.alignment = TextAnchor.UpperLeft;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            RectTransform rect = text.rectTransform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(24f, -24f);
+            rect.sizeDelta = new Vector2(-48f, 220f);
+            textObject.AddComponent<AutoFont>();
+
+            PrefabUtility.SaveAsPrefabAsset(root, UiDir + "/BattleStatusHud.prefab");
+            Object.DestroyImmediate(root);
         }
 
         private static void BuildBattlePrefabs()

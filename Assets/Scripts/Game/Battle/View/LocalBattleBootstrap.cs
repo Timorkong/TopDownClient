@@ -70,7 +70,7 @@ namespace TopDown.View
         private GameObject monsterPrefab;
         private MonsterBulletView bulletPrefab;
         private BulletViewPool bulletPool;
-        private bool hidPrefabHud;
+        private UnityEngine.UI.Text statusHud;
         private bool assetsReady;
 
         private sealed class MonsterView
@@ -259,16 +259,6 @@ namespace TopDown.View
             bobTime += Time.deltaTime;
             SyncAll(false);
             if (bulletPool != null) bulletPool.Sync(world.Bullets);
-
-            if (!hidPrefabHud)
-            {
-                GameObject prefabHud = GameObject.Find("BattleHudCanvas");
-                if (prefabHud != null)
-                {
-                    prefabHud.SetActive(false);
-                    hidPrefabHud = true;
-                }
-            }
 
             if (vcam == null) UpdateCamera();
             UpdateShots();
@@ -557,6 +547,14 @@ namespace TopDown.View
                       "   Cannons " + world.CannonCount +
                       "\nWave " + world.Wave + "   Monsters " + world.Monsters.Count +
                       "   Kills " + world.Kills;
+
+            if (statusHud == null)
+            {
+                GameObject hud = GameObject.Find("BattleStatusHud");
+                if (hud != null) statusHud = hud.GetComponentInChildren<UnityEngine.UI.Text>();
+            }
+
+            if (statusHud != null) statusHud.text = hudText;
         }
 
         private Vector3? NearestMonsterPosition(int x, int z)
@@ -589,8 +587,6 @@ namespace TopDown.View
         {
             GUI.skin.label.fontSize = Mathf.RoundToInt(Screen.height * 0.026f);
             GUI.skin.button.fontSize = Mathf.RoundToInt(Screen.height * 0.024f);
-
-            GUI.Label(new Rect(20f, 16f, Screen.width - 40f, Screen.height * 0.12f), hudText);
 
             DrawJoystick();
             DrawButton("Dodge", new Rect(Screen.width - 150f, Screen.height - 160f, 120f, 62f), () => dodgeRequested = true);
