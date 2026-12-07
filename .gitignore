@@ -35,3 +35,6 @@ backup/
 
 # YooAsset build output
 Bundles/
+
+# YooAsset builtin bundles
+Assets/StreamingAssets/yoo/
