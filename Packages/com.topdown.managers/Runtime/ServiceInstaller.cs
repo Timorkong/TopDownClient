@@ -15,6 +15,7 @@ namespace TopDown.Managers
         {
             EventBus events = new EventBus();
             IResourceService resources = new NullResourceService();
+            IPrefabService prefabs = new ResourcesPrefabService();
             GameModeFlow flow = new GameModeFlow(events);
             ISessionService session = new SessionService();
             GameNetwork network = new GameNetwork();
@@ -25,6 +26,7 @@ namespace TopDown.Managers
 
             ServiceLocator.Register(events);
             ServiceLocator.Register(resources);
+            ServiceLocator.Register(prefabs);
             ServiceLocator.Register<IGameContext>(manager);
             ServiceLocator.Register<IGameFlow>(manager);
             ServiceLocator.Register(flow);

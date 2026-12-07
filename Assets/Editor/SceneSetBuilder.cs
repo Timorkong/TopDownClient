@@ -60,18 +60,17 @@ namespace TopDown.EditorTools
                 EditorSceneManager.SaveScene(scene, BattlePath);
             }
 
-            GameObject game = GameObject.Find("Game");
-            if (game != null) Object.DestroyImmediate(game);
-
-            GameObject player = GameObject.Find("Player");
-            if (player != null && player.GetComponent<TopDown.View.PlayerVitalsBinder>() == null)
-            {
-                player.AddComponent<TopDown.View.PlayerVitalsBinder>();
-            }
+            DestroyIfExists("Player");
+            DestroyIfExists("Targets");
+            DestroyIfExists("MobileHUD");
+            DestroyIfExists("BattleHudCanvas");
+            DestroyIfExists("BattleExitCanvas");
+            DestroyIfExists("CM vcam");
+            DestroyIfExists("BattleView");
 
             EnsureEventSystem();
-            BuildExitCanvas();
-            BuildBattleHud();
+            AddUiLoader("BattleHudLoader", "Prefabs/UI/BattleHudCanvas", false, false);
+            AddUiLoader("BattleExitLoader", "Prefabs/UI/BattleExitCanvas", false, false);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -251,8 +250,7 @@ namespace TopDown.EditorTools
 
             GameObject game = new GameObject("Game");
             game.AddComponent<GameManager>();
-
-            BuildLoadingCanvas();
+            AddUiLoader("LoadingLoader", "Prefabs/UI/LoadingCanvas", false, true);
 
             EditorSceneManager.SaveScene(scene, EnterPath);
         }
@@ -294,36 +292,7 @@ namespace TopDown.EditorTools
             AddCamera();
             AddLight();
             EnsureEventSystem();
-
-            Canvas canvas = CreateCanvas("LoginCanvas", 10);
-            Image background = NewImage("Background", canvas.transform, new Color(0.07f, 0.08f, 0.11f, 1f));
-            Stretch(background.rectTransform);
-
-            CreateText(canvas.transform, "Title", "TopDown", 64, Color.white, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(800f, 100f));
-            CreateText(canvas.transform, "Subtitle", "选择运行模式", 30, new Color(0.7f, 0.75f, 0.8f),
-                TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(700f, 50f));
-
-            InputField nickname = CreateInputField(canvas.transform, new Vector2(0f, -340f));
-            InputField server = CreateInputField(canvas.transform, new Vector2(0f, -440f));
-            server.characterLimit = 64;
-            server.text = "ws://127.0.0.1:7777/ws";
-
-            Button localButton = CreatePlainButton(canvas.transform, "LocalButton", "本地模式",
-                new Vector2(0.5f, 1f), new Vector2(0f, -560f), new Vector2(520f, 96f));
-            Button onlineButton = CreatePlainButton(canvas.transform, "OnlineButton", "联网模式",
-                new Vector2(0.5f, 1f), new Vector2(0f, -680f), new Vector2(520f, 96f));
-
-            Text status = CreateText(canvas.transform, "Status", "选择运行模式", 22,
-                new Color(0.7f, 0.75f, 0.8f), TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 1f), new Vector2(0f, -790f), new Vector2(800f, 40f));
-
-            LoginScreen screen = canvas.gameObject.AddComponent<LoginScreen>();
-            screen.nicknameInput = nickname;
-            screen.serverInput = server;
-            screen.localButton = localButton;
-            screen.onlineButton = onlineButton;
-            screen.statusText = status;
+            AddUiLoader("LoginLoader", "Prefabs/UI/LoginCanvas", false, false);
 
             EditorSceneManager.SaveScene(scene, LoginPath);
         }
@@ -365,14 +334,9 @@ namespace TopDown.EditorTools
             AddCamera();
             AddLight();
             EnsureEventSystem();
+            AddUiLoader("MainMenuLoader", "Prefabs/UI/MainMenuCanvas", false, false);
+            AddUiLoader("RoomLoader", "Prefabs/UI/RoomCanvas", true, false);
 
-            Canvas canvas = CreateCanvas("MainMenuCanvas", 10);
-            CreateText(canvas.transform, "Title", "TopDown", 64, Color.white, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 140f), new Vector2(800f, 100f));
-            CreateButton(canvas.transform, "StartGameButton", "开始游戏", GameMode.Town,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(420f, 120f));
-
-            BuildRoomCanvas();
             EditorSceneManager.SaveScene(scene, MainMenuPath);
         }
 
@@ -527,12 +491,7 @@ namespace TopDown.EditorTools
             AddLight();
             EnsureEventSystem();
             AddGround();
-
-            Canvas canvas = CreateCanvas("TownCanvas", 10);
-            CreateText(canvas.transform, "Title", "城镇", 48, Color.white, TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 160f), new Vector2(600f, 80f));
-            CreateButton(canvas.transform, "EnterDungeonButton", "进入副本", GameMode.Battle,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, -40f), new Vector2(420f, 120f));
+            AddUiLoader("TownLoader", "Prefabs/UI/TownCanvas", false, false);
 
             EditorSceneManager.SaveScene(scene, TownPath);
         }
@@ -669,6 +628,21 @@ namespace TopDown.EditorTools
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
+        }
+
+        private static void DestroyIfExists(string name)
+        {
+            GameObject go = GameObject.Find(name);
+            if (go != null) Object.DestroyImmediate(go);
+        }
+
+        private static void AddUiLoader(string name, string prefabPath, bool onlineOnly, bool persistent)
+        {
+            GameObject go = new GameObject(name);
+            UiPrefabLoader loader = go.AddComponent<UiPrefabLoader>();
+            loader.prefabPath = prefabPath;
+            loader.onlineOnly = onlineOnly;
+            loader.persistent = persistent;
         }
 
         private static void SetBuildSettings()

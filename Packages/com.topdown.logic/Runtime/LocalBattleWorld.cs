@@ -36,8 +36,29 @@ namespace TopDown.Logic
         public int Hp;
         public int MaxHp;
         public int AttackCooldown;
+        public int ShootCooldown;
 
         public bool Alive { get { return Hp > 0; } }
+    }
+
+    /// <summary>怪物子弹逻辑对象，由 PurePool 复用。</summary>
+    public sealed class BulletLogic : TopDown.Core.IPoolable
+    {
+        public int Id;
+        public int X;
+        public int Z;
+        public int VX;
+        public int VZ;
+        public int LifeTicks;
+
+        public void OnSpawn() { }
+
+        public void OnDespawn()
+        {
+            LifeTicks = 0;
+            VX = 0;
+            VZ = 0;
+        }
     }
 
     public struct ShotEvent
@@ -74,6 +95,13 @@ namespace TopDown.Logic
         private const int MaxMonsters = 12;
         private const int SpawnIntervalTicks = 120;
         private const int WaveSize = 3;
+        private const int MonsterShootMinSq = 2200 * 2200;
+        private const int MonsterShootMaxSq = 9000 * 9000;
+        private const int MonsterShootCooldown = 60;
+        private const int BulletSpeed = 900;
+        private const int BulletDamage = 6;
+        private const int BulletLifeTicks = 120;
+        private const int BulletHitRadiusSq = 700 * 700;
 
         private static readonly int[,] CannonOffsets =
         {
@@ -86,11 +114,15 @@ namespace TopDown.Logic
         public readonly List<AgentState> Agents = new List<AgentState>();
         public readonly List<CannonState> Cannons = new List<CannonState>();
         public readonly List<MonsterState> Monsters = new List<MonsterState>();
+        public readonly List<BulletLogic> Bullets = new List<BulletLogic>();
         public readonly List<ShotEvent> Shots = new List<ShotEvent>();
+
+        private readonly TopDown.Core.PurePool<BulletLogic> bulletPool;
 
         public int Tick { get; private set; }
         public int Wave { get; private set; }
         public int Kills { get; private set; }
+        public int BulletsFired { get; private set; }
         public bool GameOver { get; private set; }
         public string ProtagonistOwner { get; private set; }
 
@@ -111,12 +143,16 @@ namespace TopDown.Logic
 
         public LocalBattleWorld(int seed)
         {
+            bulletPool = new TopDown.Core.PurePool<BulletLogic>(() => new BulletLogic(), 32);
             Reset(seed);
         }
 
         public void Reset(int newSeed)
         {
             seed = newSeed;
+            for (int i = 0; i < Bullets.Count; i++) bulletPool.Despawn(Bullets[i]);
+            Bullets.Clear();
+
             Agents.Clear();
             Cannons.Clear();
             Monsters.Clear();
@@ -124,6 +160,7 @@ namespace TopDown.Logic
             Tick = 0;
             Wave = 1;
             Kills = 0;
+            BulletsFired = 0;
             GameOver = false;
             nextId = 1;
             spawnCooldown = 30;
@@ -225,6 +262,7 @@ namespace TopDown.Logic
             }
 
             UpdateMonsters();
+            UpdateBullets();
             UpdateMainGun();
             UpdateCannons();
             RemoveDead();
@@ -262,6 +300,21 @@ namespace TopDown.Logic
                 }
 
                 if (monster.AttackCooldown > 0) monster.AttackCooldown--;
+
+                if (distanceSq >= MonsterShootMinSq && distanceSq <= MonsterShootMaxSq)
+                {
+                    if (monster.ShootCooldown > 0) monster.ShootCooldown--;
+                    if (monster.ShootCooldown <= 0)
+                    {
+                        SpawnBullet(monster, hero);
+                        monster.ShootCooldown = MonsterShootCooldown;
+                    }
+                }
+                else if (monster.ShootCooldown > 0)
+                {
+                    monster.ShootCooldown--;
+                }
+
                 Monsters[i] = monster;
             }
         }
@@ -309,6 +362,51 @@ namespace TopDown.Logic
             }
         }
 
+        private void SpawnBullet(MonsterState monster, AgentState hero)
+        {
+            int dx = hero.X - monster.X;
+            int dz = hero.Z - monster.Z;
+            int length = ISqrt((long)dx * dx + (long)dz * dz);
+            if (length == 0) return;
+
+            BulletLogic bullet = bulletPool.Spawn();
+            BulletsFired++;
+            bullet.Id = nextId++;
+            bullet.X = monster.X;
+            bullet.Z = monster.Z;
+            bullet.VX = dx * BulletSpeed / length;
+            bullet.VZ = dz * BulletSpeed / length;
+            bullet.LifeTicks = BulletLifeTicks;
+            Bullets.Add(bullet);
+        }
+
+        private void UpdateBullets()
+        {
+            AgentState hero = Agents[0];
+            for (int i = Bullets.Count - 1; i >= 0; i--)
+            {
+                BulletLogic bullet = Bullets[i];
+                bullet.X += bullet.VX;
+                bullet.Z += bullet.VZ;
+                bullet.LifeTicks--;
+
+                bool hit = hero.InvulnerableTicks <= 0 &&
+                           DistanceSq(bullet.X, bullet.Z, hero.X, hero.Z) <= BulletHitRadiusSq;
+
+                if (hit)
+                {
+                    hero.Hp -= BulletDamage;
+                    Agents[0] = hero;
+                }
+
+                if (hit || bullet.LifeTicks <= 0)
+                {
+                    bulletPool.Despawn(bullet);
+                    Bullets.RemoveAt(i);
+                }
+            }
+        }
+
         private void RemoveDead()
         {
             for (int i = Monsters.Count - 1; i >= 0; i--)
@@ -345,6 +443,7 @@ namespace TopDown.Logic
                     Z = z,
                     Hp = MonsterMaxHp,
                     MaxHp = MonsterMaxHp,
+                    ShootCooldown = 20 + NextRandom(30),
                 });
             }
         }

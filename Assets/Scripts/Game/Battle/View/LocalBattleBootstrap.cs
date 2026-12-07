@@ -63,6 +63,13 @@ namespace TopDown.View
         private readonly Queue<FrameCommand> incomingFrames = new Queue<FrameCommand>();
         private readonly Dictionary<int, PlayerCommand> localCommands = new Dictionary<int, PlayerCommand>();
 
+        private GameObject protagonistPrefab;
+        private GameObject cannonPrefab;
+        private GameObject monsterPrefab;
+        private MonsterBulletView bulletPrefab;
+        private BulletViewPool bulletPool;
+        private bool hidPrefabHud;
+
         private sealed class MonsterView
         {
             public int Id;
@@ -101,6 +108,57 @@ namespace TopDown.View
 
             white = Texture2D.whiteTexture;
             lineMaterial = new Material(Shader.Find("Sprites/Default"));
+            StartCoroutine(LoadAssets());
+        }
+
+        private System.Collections.IEnumerator LoadAssets()
+        {
+            IPrefabService prefabs = null;
+            ServiceLocator.TryGet<IPrefabService>(out prefabs);
+
+            if (prefabs == null)
+            {
+                Debug.LogError("[Battle] IPrefabService not available");
+                yield break;
+            }
+
+            int pending = 4;
+            prefabs.LoadPrefabAsync("Prefabs/Battle/Protagonist", prefab => { protagonistPrefab = prefab; pending--; });
+            prefabs.LoadPrefabAsync("Prefabs/Battle/Cannon", prefab => { cannonPrefab = prefab; pending--; });
+            prefabs.LoadPrefabAsync("Prefabs/Battle/Monster", prefab => { monsterPrefab = prefab; pending--; });
+            prefabs.LoadPrefabAsync("Prefabs/Battle/MonsterBullet", prefab =>
+            {
+                bulletPrefab = prefab != null ? prefab.GetComponent<MonsterBulletView>() : null;
+                pending--;
+            });
+
+            while (pending > 0) yield return null;
+
+            if (protagonistPrefab == null || cannonPrefab == null || monsterPrefab == null || bulletPrefab == null)
+            {
+                Debug.LogError("[Battle] battle prefabs missing; check Resources/Prefabs/Battle");
+                yield break;
+            }
+
+            InitializeBattle();
+        }
+
+        private void InitializeBattle()
+        {
+            onlineLockstep = session != null && session.IsOnline && network != null && network.HasBattleLaunch;
+            world = new LocalBattleWorld(onlineLockstep ? network.Launch.Seed : Seed);
+            if (onlineLockstep)
+            {
+                world.ConfigurePlayers(network.Launch.Players);
+                network.FrameReceived += OnFrameReceived;
+            }
+
+            Transform poolRoot = new GameObject("Pools").transform;
+            poolRoot.SetParent(root, false);
+            Transform bulletRoot = new GameObject("Bullets").transform;
+            bulletRoot.SetParent(poolRoot, false);
+            bulletPool = new BulletViewPool(bulletPrefab, bulletRoot, root);
+
             SyncAll(true);
         }
 
@@ -108,6 +166,7 @@ namespace TopDown.View
         {
             if (instance == this) instance = null;
             if (network != null) network.FrameReceived -= OnFrameReceived;
+            if (bulletPool != null) bulletPool.Clear();
             if (lineMaterial != null) Destroy(lineMaterial);
         }
 
@@ -186,6 +245,18 @@ namespace TopDown.View
 
             bobTime += Time.deltaTime;
             SyncAll(false);
+            if (bulletPool != null) bulletPool.Sync(world.Bullets);
+
+            if (!hidPrefabHud)
+            {
+                GameObject prefabHud = GameObject.Find("BattleHudCanvas");
+                if (prefabHud != null)
+                {
+                    prefabHud.SetActive(false);
+                    hidPrefabHud = true;
+                }
+            }
+
             UpdateCamera();
             UpdateShots();
             UpdateHud();
@@ -269,6 +340,7 @@ namespace TopDown.View
             cannonViews.Clear();
             monsters.Clear();
             shots.Clear();
+            if (bulletPool != null) bulletPool.Clear();
             expectedFrame = 0;
             sentFrame = 0;
             SyncAll(true);
@@ -309,25 +381,10 @@ namespace TopDown.View
 
         private void CreateHero()
         {
-            heroRoot = new GameObject("Protagonist").transform;
-            heroRoot.SetParent(root, false);
+            GameObject hero = Instantiate(protagonistPrefab, root);
+            hero.name = "Protagonist";
+            heroRoot = hero.transform;
             heroRoot.position = ToVector(world.Leader.X, world.Leader.Z);
-
-            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Body";
-            body.transform.SetParent(heroRoot, false);
-            body.transform.localPosition = new Vector3(0f, 1f, 0f);
-            body.transform.localScale = new Vector3(0.7f, 0.95f, 0.7f);
-            Object.Destroy(body.GetComponent<Collider>());
-            body.GetComponent<Renderer>().material = CreateMaterial(new Color(0.25f, 0.55f, 1f));
-
-            GameObject gun = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            gun.name = "Gun";
-            gun.transform.SetParent(heroRoot, false);
-            gun.transform.localPosition = new Vector3(0.35f, 1.25f, 0.45f);
-            gun.transform.localScale = new Vector3(0.15f, 0.15f, 0.8f);
-            Object.Destroy(gun.GetComponent<Collider>());
-            gun.GetComponent<Renderer>().material = CreateMaterial(new Color(0.9f, 0.75f, 0.25f));
         }
 
         private void SyncHero()
@@ -351,12 +408,8 @@ namespace TopDown.View
         {
             while (cannonViews.Count < world.Cannons.Count)
             {
-                GameObject cannon = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                GameObject cannon = Instantiate(cannonPrefab, root);
                 cannon.name = "Cannon" + cannonViews.Count;
-                cannon.transform.SetParent(root, false);
-                cannon.transform.localScale = Vector3.one * 0.34f;
-                Object.Destroy(cannon.GetComponent<Collider>());
-                cannon.GetComponent<Renderer>().material = CreateMaterial(new Color(1f, 0.9f, 0.35f));
                 cannonViews.Add(cannon.transform);
             }
 
@@ -408,13 +461,9 @@ namespace TopDown.View
 
         private Transform CreateMonsterView()
         {
-            GameObject monster = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject monster = Instantiate(monsterPrefab, root);
             monster.name = "Monster";
-            monster.transform.SetParent(root, false);
-            monster.transform.localScale = new Vector3(0.85f, 0.85f, 0.85f);
             monster.transform.position = new Vector3(0f, 0.45f, 0f);
-            Object.Destroy(monster.GetComponent<Collider>());
-            monster.GetComponent<Renderer>().material = CreateMaterial(new Color(0.85f, 0.25f, 0.22f));
             return monster.transform;
         }
 
